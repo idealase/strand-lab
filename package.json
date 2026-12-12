@@ -8,7 +8,9 @@
     "validate": "html-validate .",
     "budget": "node scripts/budget.mjs",
     "test": "playwright test",
-    "check": "npm run lint && npm run validate && npm run budget && npm test"
+    "check": "npm run lint && npm run validate && npm run stamp:check && npm run budget && npm test",
+    "stamp": "node scripts/stamp.mjs",
+    "stamp:check": "node scripts/stamp.mjs --check"
   },
   "repository": {
     "type": "git",
