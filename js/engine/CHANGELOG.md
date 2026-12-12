@@ -2,6 +2,15 @@
 
 The engine's version is `ENGINE_VERSION` in `index.js`. Bump it for any change to the public API or to the rendered look, and regenerate the golden images when the look changes.
 
+## 2.1.0 (12 December 2026)
+
+Changes the look on purpose. Golden images regenerated.
+
+- New look parameter `ragged`: strands end at uneven lengths, with a shorter fade at the tips. At 0 the output is byte-identical to 2.0.
+- The rim light is limited to the outline. Highlight variation per segment is narrower (0.85 to 1.15, was 0.6 to 1.4).
+- A fast sideways swipe in light mode swings the hair, scaled to the swipe's speed. `stats()` reports `swinging`.
+- Drawing is the same speed or slightly faster (shorter strands draw fewer pixels).
+
 ## 2.0.0 (12 December 2026)
 
 Substance channels. Oil renders the same as in 1.0 (dry and one-drop golden scenes byte-identical, the two-drop scene within tolerance).

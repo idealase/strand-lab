@@ -75,7 +75,7 @@ export function createHairEngine(canvas, opts = {}) {
   const P = {
     albedo: [0.062, 0.033, 0.021], tint: [0.9, 0.6, 0.42], root: 0.75, tip: 1.25,
     rsegs: 36, puff: 0.06, curlAmp: 0, curlFreq: 0.8, waveAmp: 0.075, waveFreq: 0.62, frizz: 0.42, fly: 0.55, length: 4.1, volume: 0.4,
-    width: 1, spread: 0.15, clump: 0.18, specExp: 90, specStr: 0.55, exposure: 1.0, bare: 1, frame: 1,
+    width: 1, spread: 0.15, clump: 0.18, specExp: 90, specStr: 0.55, exposure: 1.0, bare: 1, frame: 1, ragged: 0,
     channelScale: CHANNELS.map(() => 1),
   };
   const T = structuredClone(P);
@@ -101,7 +101,9 @@ export function createHairEngine(canvas, opts = {}) {
 
   // --- interaction
   const strokes = []; // pending {x,y,dx,dy} in NDC
-  let swishT = -1, dragging = false, lastPt = null;
+  let swishT = -1, swishAmp = 1, dragging = false, lastPt = null;
+  // Recent pointer samples, for the speed of a swipe at release (a fling).
+  const trail = [];
   const auto = []; // queued synthetic strokes for "do it for me"
 
   // Pointer position in the visible region's coordinates (see setFrame), -1..1 on both axes.
@@ -116,13 +118,24 @@ export function createHairEngine(canvas, opts = {}) {
     if (mode === 'light' || !dragging) { lightT.x = clamp(x, -1, 1); lightT.y = clamp(y, -1, 1); parallax.x = x; parallax.y = y; }
     if (dragging && lastPt) strokes.push({ x, y, dx: x - lastPt[0], dy: y - lastPt[1] });
     lastPt = [x, y];
+    if (dragging) { trail.push([e.timeStamp, x]); while (trail.length > 2 && e.timeStamp - trail[0][0] > 90) trail.shift(); }
   };
-  const onDown = (e) => { dragging = true; lastPt = ndc(e); canvas.setPointerCapture?.(e.pointerId); onMove(e); };
-  const onUp = () => { dragging = false; lastPt = null; };
+  const onDown = (e) => { dragging = true; trail.length = 0; lastPt = ndc(e); canvas.setPointerCapture?.(e.pointerId); onMove(e); };
+  const onUp = (e) => {
+    // A quick sideways swipe swings the whole head of hair that way, scaled to its speed, as
+    // when someone turns their head. Not while working product through, nor with reduced motion.
+    if (dragging && mode === 'light' && !reduced && trail.length > 1 && e?.timeStamp) {
+      const [t0, x0] = trail[0], dt = (e.timeStamp - t0) / 1000;
+      const v = dt > 0.008 ? (trail[trail.length - 1][1] - x0) / dt : 0; // visible-region widths per second
+      if (Math.abs(v) > 1.4) { swishT = 0; swishAmp = clamp(v / 2.5, -1.8, 1.8); }
+    }
+    dragging = false; lastPt = null; trail.length = 0;
+  };
+  const onCancel = () => { dragging = false; lastPt = null; trail.length = 0; };
   canvas.addEventListener('pointermove', onMove);
   canvas.addEventListener('pointerdown', onDown);
   canvas.addEventListener('pointerup', onUp);
-  canvas.addEventListener('pointercancel', onUp);
+  canvas.addEventListener('pointercancel', onCancel);
   canvas.addEventListener('pointerleave', () => { if (!dragging) { lightT.x = -0.35; lightT.y = 0.15; parallax.x = 0; parallax.y = 0; } });
 
   let eye = [0, 0, 10], basis = null, viewProj = null, pxWorld = 0.01;
@@ -130,7 +143,7 @@ export function createHairEngine(canvas, opts = {}) {
   function applyStrokes(pos, prev) {
     if (swishT >= 0) {
       // A gentle side-to-side sway, decaying: like a head turning.
-      const k = Math.sin(swishT * Math.PI * 2.2) * Math.exp(-swishT * 2.2) * 0.0045;
+      const k = Math.sin(swishT * Math.PI * 2.2) * Math.exp(-swishT * 2.2) * 0.0045 * swishAmp;
       for (let g = 0; g < G; g++) for (let s = 4; s < S; s++) { const i = (g * S + s) * 3; pos[i] += k * (s / S); }
     }
     if (!strokes.length || !basis) return;
@@ -280,7 +293,7 @@ export function createHairEngine(canvas, opts = {}) {
     gl.uniform1f(U.uFrizz, P.frizz); gl.uniform1f(U.uFly, P.fly);
     gl.uniform1f(U.uCurlAmp, P.curlAmp); gl.uniform1f(U.uCurlFreq, P.curlFreq);
     gl.uniform1f(U.uWaveAmp, P.waveAmp); gl.uniform1f(U.uWaveFreq, P.waveFreq);
-    gl.uniform1f(U.uLen, P.length); gl.uniform1f(U.uPuff, P.puff); gl.uniform1f(U.uTime, reduced ? 0 : time);
+    gl.uniform1f(U.uLen, P.length); gl.uniform1f(U.uRagged, P.ragged); gl.uniform1f(U.uRaggedF, Math.min(1, P.ragged / 0.2)); gl.uniform1f(U.uPuff, P.puff); gl.uniform1f(U.uTime, reduced ? 0 : time);
     gl.uniform3fv(U.uL1, L1); gl.uniform3fv(U.uL1Col, [1.55, 1.38, 1.18]);
     gl.uniform3fv(U.uL2, L2); gl.uniform3fv(U.uL2Col, [1.6, 1.25, 0.9]);
     gl.uniform3fv(U.uAmb, [0.13, 0.115, 0.11]);
@@ -340,7 +353,7 @@ export function createHairEngine(canvas, opts = {}) {
     },
     loadBrush(units) { brush.supply += units; emit(brush.channel, 'brush'); },
     get brush() { return { ...brush }; },
-    swish() { if (!reduced) swishT = 0; },
+    swish() { if (!reduced) { swishT = 0; swishAmp = 1; } },
     // Manual clock: run the simulation forward in fixed 1/60 s steps, then draw one frame.
     advance(seconds) { const n = Math.round(seconds * 60); for (let i = 0; i < n; i++) update(1 / 60); },
     render() { sim.frames(); draw(simTime); },
@@ -356,11 +369,11 @@ export function createHairEngine(canvas, opts = {}) {
     on(ev, cb) { listeners[ev]?.add(cb); return () => listeners[ev]?.delete(cb); },
     pause() { running = false; }, resume() { running = true; last = performance.now(); },
     snap() { Object.assign(P, structuredClone(T)); Object.assign(cam, structuredClone(camT)); light.x = lightT.x; light.y = lightT.y; },
-    stats: () => ({ outerN, innerN, tier }),
+    stats: () => ({ outerN, innerN, tier, swinging: swishT >= 0 }),
     destroy() {
       cancelAnimationFrame(raf); ro.disconnect(); document.removeEventListener('visibilitychange', onVis);
       canvas.removeEventListener('pointermove', onMove); canvas.removeEventListener('pointerdown', onDown);
-      canvas.removeEventListener('pointerup', onUp); canvas.removeEventListener('pointercancel', onUp);
+      canvas.removeEventListener('pointerup', onUp); canvas.removeEventListener('pointercancel', onCancel);
     },
   };
 }

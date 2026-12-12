@@ -95,7 +95,13 @@ Each visible hair is one instance of a camera-facing ribbon. The vertex shader b
 
 Strands are drawn in two layers: a darker, wider inner layer that fills gaps, then the fine outer layer. Counts depend on the quality tier: 1,800, 4,200 or 7,600 outer strands. Phones start at tier 1 and desktops at tier 2. If early frames are slow, the renderer drops to about half the strands.
 
-The fragment shader uses Kajiya-Kay hair shading with two shifted specular highlights (a white primary and a tinted secondary), per-lock tone variation, shadowing for strands deep in the volume or facing away from the light, a warm rim light and ACES tone mapping.
+Strands differ in length, set by the look parameter `ragged` (0.22 for straight hair down to 0.08 for coily, in `PATTERNS`). The ends finish unevenly, as a real cut does, and fade over a short band. With all strands one length, the ends had to fade over a long band, which read as a grey haze at phone size.
+
+The fragment shader uses Kajiya-Kay hair shading with two shifted specular highlights (a white primary and a tinted secondary), per-lock tone variation, shadowing for strands deep in the volume or facing away from the light, a warm rim light and ACES tone mapping. The rim light is limited to where the hair turns away from the viewer, so it is a thin halo at the outline rather than a pale cap across the crown. Highlights vary by up to 15 percent per short segment so they break up like real hair. Wider variation produced isolated white flecks on dark hair.
+
+### Touch
+
+In light mode, moving the pointer moves the light, and dragging pushes nearby strands. A fast sideways swipe (faster than about 1.4 widths of the hair area per second) swings the whole head of hair that way on release, scaled to the speed, as when someone turns their head. In apply mode, dragging works product through instead. Reduced motion turns the swing off.
 
 ### Look parameters
 
@@ -168,7 +174,7 @@ This layout was chosen by measurement. A first version with two material texture
 | `on('change', callback)` | Notified with `{ channel, source }` when a channel changes |
 | `setFrame(fraction)` | Frame the hair inside the top part of the canvas (see below) |
 | `advance(seconds)`, `render()`, `time` | Manual clock: run the simulation forward, draw one frame, simulated seconds |
-| `swish()`, `pause()`, `resume()`, `snap()`, `stats()`, `destroy()` | Motion, loop control, jump to targets, strand counts, cleanup |
+| `swish()`, `pause()`, `resume()`, `snap()`, `stats()`, `destroy()` | Motion, loop control, jump to targets, strand counts and whether a swing is running, cleanup |
 
 The look parameter `channelScale` sets how visible each channel is, in `CHANNELS` order. The compare button sets oil's to 0 to show the hair without oil.
 
@@ -216,7 +222,7 @@ Playwright runs on desktop Chromium, a Pixel 7 profile and an iPhone 14 profile 
 | `tests/smoke.spec.js` | The home page loads without console errors and passes axe |
 | `tests/flow.spec.js` | Client brief, the stylist editing the routine, the client receiving it, the oil step, demo shortcuts, browser back, and axe on each screen |
 | `tests/content.spec.js` | The starting template is valid for every one of the 216 profiles, every product is sourced from kerastase.com.au, and no copy claims hair growth |
-| `tests/renderer.spec.js` | The lab page renders visible hair. Pick and deposit work through the engine in a browser, and the palm puts on exactly what it held |
+| `tests/renderer.spec.js` | The lab page renders visible hair. Pick and deposit work through the engine in a browser, the palm puts on exactly what it held, and a fast swipe swings the hair while a slow drag does not |
 | `tests/cache.spec.js` | Every stylesheet and module is requested by its content hash |
 | `tests/golden.spec.js` | Twelve renderer scenes (patterns, shades, oil levels, a goal, wet and damp hair) match committed golden images |
 | `tests/unit/strands.test.mjs` | Physics in Node: identical results for identical input, segment lengths held, no point inside the head, roots pinned, motion settling without wind, oil conserved while it spreads, and step time under 2 ms |

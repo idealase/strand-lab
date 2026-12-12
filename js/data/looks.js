@@ -13,10 +13,10 @@ export const SHADES = {
 
 /** Shape of each curl pattern. */
 export const PATTERNS = {
-  straight: { curlAmp: 0.0, curlFreq: 0.8, waveAmp: 0.006, waveFreq: 0.35, frizz: 0.18, length: 4.4, volume: 0.28, fly: 0.35, rsegs: 32, puff: 0.0 },
-  wavy:     { curlAmp: 0.0, curlFreq: 0.8, waveAmp: 0.075, waveFreq: 0.62, frizz: 0.42, length: 4.1, volume: 0.4, fly: 0.55, rsegs: 36, puff: 0.06 },
-  curly:    { curlAmp: 0.085, curlFreq: 2.4, waveAmp: 0.015, waveFreq: 0.5, frizz: 0.55, length: 3.3, volume: 0.62, fly: 0.7, rsegs: 72, puff: 0.3 },
-  coily:    { curlAmp: 0.05, curlFreq: 5.2, waveAmp: 0.0, waveFreq: 0.5, frizz: 0.75, length: 2.6, volume: 0.85, fly: 0.85, rsegs: 104, puff: 0.5 },
+  straight: { curlAmp: 0.0, curlFreq: 0.8, waveAmp: 0.006, waveFreq: 0.35, frizz: 0.18, length: 4.4, volume: 0.28, fly: 0.35, rsegs: 32, puff: 0.0, ragged: 0.22 },
+  wavy:     { curlAmp: 0.0, curlFreq: 0.8, waveAmp: 0.075, waveFreq: 0.62, frizz: 0.42, length: 4.1, volume: 0.4, fly: 0.55, rsegs: 36, puff: 0.06, ragged: 0.2 },
+  curly:    { curlAmp: 0.085, curlFreq: 2.4, waveAmp: 0.015, waveFreq: 0.5, frizz: 0.55, length: 3.3, volume: 0.62, fly: 0.7, rsegs: 72, puff: 0.3, ragged: 0.14 },
+  coily:    { curlAmp: 0.05, curlFreq: 5.2, waveAmp: 0.0, waveFreq: 0.5, frizz: 0.75, length: 2.6, volume: 0.85, fly: 0.85, rsegs: 104, puff: 0.5, ragged: 0.08 },
 };
 
 /** Strand thickness. `capacity` is how much oil the lengths take relative to fine hair. */
@@ -55,7 +55,7 @@ export function lookParams(look) {
   return {
     albedo: [...sh.albedo], tint: [...sh.tint], root: sh.root, tip: sh.tip,
     curlAmp: pa.curlAmp, curlFreq: pa.curlFreq, waveAmp: pa.waveAmp, waveFreq: pa.waveFreq,
-    length: pa.length, rsegs: pa.rsegs, puff: pa.puff, width: tx.width, spread: tx.spread, clump: tx.clump,
+    length: pa.length, rsegs: pa.rsegs, puff: pa.puff, ragged: pa.ragged, width: tx.width, spread: tx.spread, clump: tx.clump,
     frizz: pa.frizz * (1 + frizzy * c) * (1 + 0.6 * age) * (look.treated ? 0.8 : 1),
     fly: pa.fly * (1 + (look.concern === 'damage' || look.concern === 'fall' ? 0.8 : 0.3 * frizzy) * c),
     volume: clamp(pa.volume + tx.volume - flat * c, 0.08, 0.95),
