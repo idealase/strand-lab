@@ -11,8 +11,19 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preload" href="assets/fonts/bodoni-moda-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/jost-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/tokens.css">
-<link rel="stylesheet" href="css/app.css">
+<script type="importmap">
+{
+  "imports": {
+    "./js/content.js": "./js/content.js?v=f971898fb1",
+    "./js/hair/math.js": "./js/hair/math.js?v=9610943a09",
+    "./js/hair/renderer.js": "./js/hair/renderer.js?v=d591455cbc",
+    "./js/hair/shaders.js": "./js/hair/shaders.js?v=47c24a885f",
+    "./js/hair/sim.js": "./js/hair/sim.js?v=a394691308"
+  }
+}
+</script>
+<link rel="stylesheet" href="css/tokens.css?v=19447dc39c">
+<link rel="stylesheet" href="css/app.css?v=3f2f8fcacc">
 </head>
 <body>
 <div class="app" id="app" data-scene="accueil">
@@ -270,6 +281,6 @@
   </main>
 </div>
 <p class="sr-only" aria-live="polite" id="live"></p>
-<script type="module" src="js/app.js"></script>
+<script type="module" src="js/app.js?v=179580e6e1"></script>
 </body>
 </html>
