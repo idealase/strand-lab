@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Strand Lab · renderer bench</title>
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<style>
+  html, body { margin: 0; height: 100%; background: radial-gradient(120% 90% at 40% 25%, #fbf3e6 0%, #efdcc4 55%, #d9bc9c 100%); font: 13px/1.4 system-ui, sans-serif; color: #2a1d17; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
+  form { position: fixed; top: 12px; right: 12px; background: rgb(255 250 242 / 0.85); backdrop-filter: blur(8px); padding: 12px 14px; border-radius: 12px; display: grid; gap: 8px; min-width: 210px; }
+  label { display: grid; gap: 2px; }
+  output { font-variant-numeric: tabular-nums; }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+<canvas id="hair" role="img" aria-label="Rendered hair. Move the pointer to move the light; drag to run your fingers through it."></canvas>
+<form id="bench" aria-label="Renderer controls">
+  <label>Shade <select name="shade"><option>noir</option><option selected>brunette</option><option>copper</option><option>blonde</option><option>silver</option></select></label>
+  <label>Pattern <select name="pattern"><option>straight</option><option selected>wavy</option><option>curly</option><option>coily</option></select></label>
+  <label>Texture <select name="texture"><option>fine</option><option selected>medium</option><option>thick</option></select></label>
+  <label>Oil (drops, preview) <input name="oil" type="range" min="0" max="3" step="0.5" value="0"></label>
+  <label>Mode <select name="mode"><option>light</option><option>apply</option></select></label>
+  <label>View <select name="view"><option>portrait</option><option>lengths</option></select></label>
+  <div class="row"><button type="button" id="drop">+1 drop</button><button type="button" id="swish">Swish</button><button type="submit">Apply</button></div>
+  <output id="stats">…</output>
+</form>
+<script type="module">
+  import { createHair } from '../js/hair/renderer.js';
+  const q = new URLSearchParams(location.search);
+  const hair = createHair(document.getElementById('hair'), { preserve: q.has('preserve'), tier: q.has('tier') ? Number(q.get('tier')) : undefined, maxFrames: Number(q.get('frames')) || 0 });
+  window.hair = hair;
+  const f = document.getElementById('bench');
+  for (const k of ['shade', 'pattern', 'texture']) if (q.get(k)) f[k].value = q.get(k);
+  const sync = () => {
+    hair.set({ shade: f.shade.value, pattern: f.pattern.value, texture: f.texture.value });
+    hair.setMode(f.mode.value); hair.setView(f.view.value);
+  };
+  f.addEventListener('submit', (e) => { e.preventDefault(); sync(); });
+  f.addEventListener('change', (e) => { sync(); if (e.target.name === 'oil') hair.fillOil(Number(f.oil.value)); });
+  document.getElementById('drop').addEventListener('click', () => hair.dispense(1));
+  document.getElementById('swish').addEventListener('click', () => hair.swish());
+  sync();
+  if (q.get('oil')) { f.oil.value = q.get('oil'); hair.fillOil(Number(q.get('oil'))); }
+  if (q.has('snap')) hair.snap();
+  if (q.has('hideui')) f.style.display = 'none';
+  const stats = document.getElementById('stats');
+  let n = 0, t0 = performance.now();
+  (function fps() {
+    n++; const t = performance.now();
+    if (t - t0 > 1000) { const c = hair.coverage(); stats.value = `${Math.round(n * 1000 / (t - t0))} fps · ${hair.stats().outerN} strands · oil ${c.lengths.toFixed(2)}/${c.roots.toFixed(2)}`; n = 0; t0 = t; }
+    requestAnimationFrame(fps);
+  })();
+</script>
+</body>
+</html>

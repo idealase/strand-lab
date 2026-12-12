@@ -1,0 +1,136 @@
+// Strand shaders. Each instance is one hair, drawn as a camera-facing ribbon,
+// positioned by blending four simulated guide strands, then curled, clumped and frizzed.
+// Shading is Kajiya-Kay with two shifted specular lobes (Scheuermann 2004).
+
+export const VERT = /* glsl */ `#version 300 es
+precision highp float;
+precision highp int;
+layout(location=0) in uvec4 aGuides;
+layout(location=1) in vec4 aWeights;
+layout(location=2) in vec2 aOffset;
+layout(location=3) in vec4 aRand;   // x tone, y clump phase, z strand jitter, w flyaway (0/1)
+
+uniform sampler2D uPos, uTan, uNrm;
+uniform mat4 uViewProj;
+uniform vec3 uEye;
+uniform int uSegs, uRSegs;
+uniform float uWidth, uLayer, uSpread, uClump, uFrizz, uFly;
+uniform float uCurlAmp, uCurlFreq, uWaveAmp, uWaveFreq, uLen, uTime, uPuff, uOilScale;
+
+out vec3 vT; out vec3 vN; out vec3 vP; out float vAlong; out float vSide; out vec4 vRand; out float vOil; out float vDepth;
+
+void main() {
+  // Render resolution (uRSegs) is decoupled from simulation resolution (uSegs):
+  // curls are analytic, so tight patterns get more vertices without more physics.
+  int seg = gl_VertexID >> 1;
+  float side = float(gl_VertexID & 1) * 2.0 - 1.0;
+  float t = float(seg) / float(uRSegs - 1);
+  float gf = t * float(uSegs - 1);
+  int i0 = min(int(floor(gf)), uSegs - 2);
+  float fi = gf - float(i0);
+  vec3 P = vec3(0.0), T = vec3(0.0), N = vec3(0.0); float oil = 0.0;
+  for (int k = 0; k < 4; k++) {
+    int g = int(aGuides[k]);
+    float w = aWeights[k];
+    vec4 p = mix(texelFetch(uPos, ivec2(i0, g), 0), texelFetch(uPos, ivec2(i0 + 1, g), 0), fi);
+    P += p.xyz * w; oil += p.w * w;
+    T += mix(texelFetch(uTan, ivec2(i0, g), 0).xyz, texelFetch(uTan, ivec2(i0 + 1, g), 0).xyz, fi) * w;
+    N += mix(texelFetch(uNrm, ivec2(i0, g), 0).xyz, texelFetch(uNrm, ivec2(i0 + 1, g), 0).xyz, fi) * w;
+  }
+  oil *= uOilScale;
+  T = normalize(T); N = normalize(N - T * dot(N, T)); vec3 B = cross(T, N);
+  float o1 = min(oil, 1.0), o2 = max(oil - 1.0, 0.0);
+
+  // Clumping pulls strands onto their clump's centre line towards the tips; oil clumps more.
+  float clump = clamp(uClump + 0.32 * o1 + 0.5 * o2, 0.0, 0.94);
+  float r = uSpread * mix(0.1, 1.0, smoothstep(0.02, 0.3, t)) * (1.0 - clump * smoothstep(0.05, 0.9, t));
+  vec2 off = aOffset * r;
+  vec2 dOff = vec2(0.0);
+
+  // Curl (helix around the guide) and wave (in the side plane), shared per clump.
+  float on = smoothstep(0.04, 0.22, t);
+  float ph = aRand.y * 6.2831 + aRand.z * 0.5;
+  float ka = uLen * uCurlFreq * 6.2831;
+  float a = t * ka + ph;
+  float amp = uCurlAmp * on * (0.75 + 0.25 * aRand.z);
+  off += vec2(cos(a), sin(a)) * amp;
+  dOff += vec2(-sin(a), cos(a)) * amp * ka;
+  float kw = uLen * uWaveFreq * 6.2831;
+  float wv = t * kw + ph * 0.35;
+  float wamp = uWaveAmp * on;
+  off += vec2(0.25, 1.0) * sin(wv) * wamp;
+  dOff += vec2(0.25, 1.0) * cos(wv) * wamp * kw;
+
+  // Frizz and flyaways grow towards the ends; oil settles them.
+  float fr = uFrizz * (1.0 - 0.85 * o1);
+  float fly = aRand.w * uFly * (1.0 - 0.9 * o1);
+  float n1 = sin(t * 6.3 + aRand.z * 40.0 + uTime * 0.7) * 0.6 + sin(t * 9.7 + aRand.x * 17.0) * 0.4;
+  float n2 = sin(t * 5.1 + aRand.x * 33.0 - uTime * 0.5) * 0.6 + sin(t * 8.9 + aRand.z * 11.0) * 0.4;
+  off += vec2(n1, n2) * (fr * 0.045 + fly * 0.3) * pow(smoothstep(0.08, 1.0, t), 1.25);
+  // Textured hair stands away from the head: a rounder silhouette that oil and weight relax.
+  float puff = uPuff * (1.0 - 0.45 * o1 - 0.3 * min(o2, 1.0)) * smoothstep(0.0, 0.55, t) * (1.0 - 0.35 * smoothstep(0.6, 1.0, t));
+  P += N * (off.x + fly * 0.22 * t * t + puff * (0.75 + 0.5 * aOffset.x)) + B * off.y;
+  vec3 Tc = normalize(T * uLen + N * dOff.x + B * dOff.y);
+
+  vec3 V = normalize(uEye - P);
+  vec3 S = normalize(cross(Tc, V));
+  float w = uWidth * (1.0 - 0.55 * t * t) * (aRand.w > 0.5 ? 0.6 : 1.0) * (uLayer > 0.5 ? 3.4 : 1.0);
+  P += S * side * w * 0.5;
+
+  vT = Tc; vN = N; vP = P; vAlong = t; vSide = side; vRand = aRand; vOil = oil; vDepth = aOffset.x;
+  gl_Position = uViewProj * vec4(P, 1.0);
+}`;
+
+export const FRAG = /* glsl */ `#version 300 es
+precision highp float;
+in vec3 vT; in vec3 vN; in vec3 vP; in float vAlong; in float vSide; in vec4 vRand; in float vOil; in float vDepth;
+out vec4 frag;
+uniform vec3 uEye, uL1, uL1Col, uL2, uL2Col, uAmb, uAlbedo, uTint;
+uniform float uSpecExp, uSpecStr, uLayer, uRootDark, uTipLight, uExposure;
+
+float sinTH(vec3 T, vec3 H) { float d = dot(T, H); return sqrt(max(1.0 - d * d, 0.0)); }
+
+void main() {
+  vec3 T = normalize(vT), N = normalize(vN), V = normalize(uEye - vP);
+  float o1 = min(vOil, 1.0), o2 = max(vOil - 1.0, 0.0);
+  float tone = vRand.x;
+
+  float lock = fract(vRand.y * 7.31);
+  vec3 alb = uAlbedo * (0.8 + 0.36 * tone) * (0.82 + 0.36 * lock);
+  alb *= mix(0.5, 1.0, smoothstep(-0.9, 0.7, vDepth)); // strands deeper in the volume sit in shadow
+  alb *= mix(uRootDark, 1.0, smoothstep(0.0, 0.3, vAlong));
+  alb *= mix(1.0, uTipLight, smoothstep(0.55, 1.0, vAlong));
+  alb *= 1.0 - 0.06 * o1 - 0.24 * min(o2, 1.0);
+  if (uLayer > 0.5) alb *= 0.36;
+
+  // Volume lighting: hair facing away from the light sits in its own shadow.
+  float facing = dot(N, uL1);
+  float shade = mix(0.18, 1.0, smoothstep(-0.55, 0.75, facing));
+  float kd = mix(0.35, 1.0, sinTH(T, uL1));
+  vec3 col = alb * (uL1Col * kd * shade + uAmb);
+
+  // Dual-lobe Kajiya-Kay. Oil sharpens the primary lobe; excess oil spreads it (greasy).
+  float jit = (tone - 0.5) * 0.1 + (lock - 0.5) * 0.12;
+  float e1 = mix(uSpecExp * (1.0 + 1.3 * o1), 22.0, clamp(o2 * 1.4, 0.0, 1.0));
+  float greasy = clamp(o2 * 1.4, 0.0, 1.0);
+  float str = uSpecStr * (1.0 + 0.9 * o1) * mix(1.0, 0.32, greasy);
+  vec3 H = normalize(uL1 + V);
+  float s1 = pow(sinTH(normalize(T + N * (-0.07 + jit)), H), e1);
+  float s2 = pow(sinTH(normalize(T + N * (0.11 + jit)), H), e1 * 0.22);
+  float glint = 0.6 + 0.8 * fract(sin(dot(vec2(floor(vAlong * 40.0), tone * 97.0), vec2(12.9898, 78.233))) * 43758.5453);
+  float lit = smoothstep(-0.25, 0.35, facing) * shade * mix(0.6, 1.0, smoothstep(-0.9, 0.7, vDepth));
+  vec3 spec = (uL1Col * s1 * 0.6 + uTint * sqrt(uAlbedo) * 0.9 * s2 * glint) * str * lit;
+
+  // Warm rim from behind-above, the "halo" of a salon photograph.
+  vec3 H2 = normalize(uL2 + V);
+  float rim = pow(sinTH(T, H2), 90.0) * smoothstep(-0.2, 0.5, dot(N, uL2) + 0.25);
+  col += (spec + uL2Col * rim * 0.45) * (uLayer > 0.5 ? 0.25 : 1.0);
+
+  col *= mix(1.0, 0.72, smoothstep(-0.5, -4.0, vP.y));
+  col *= uExposure;
+  col = (col * (2.51 * col + 0.03)) / (col * (2.43 * col + 0.59) + 0.14);
+  col = pow(clamp(col, 0.0, 1.0), vec3(1.0 / 2.2));
+
+  float alpha = (1.0 - smoothstep(0.8, 1.0, vAlong) * 0.75) * (1.0 - smoothstep(0.7, 1.0, abs(vSide)) * 0.5);
+  frag = vec4(col * alpha, alpha);
+}`;
