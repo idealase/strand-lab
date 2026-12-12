@@ -124,3 +124,12 @@ Brodie flagged the first build as reading like AI output. Checked against Impecc
 - Cream/beige surfaces (panel is white, hair stage is a neutral studio grey); hairline border plus wide shadow and inner gold rule on the summary card; 28 px card radii
 
 Left for Emma: the overall visual identity (typefaces, palette, the hair stage treatment). These removals clear the defaults; they don't choose a brand.
+
+## 11. Stylist-led model (Sat 12 Dec)
+
+Brodie's concern: an app that reads the client's hair and picks products does the stylist's job, and in a Kérastase salon that recommendation is the stylist's expertise, her way of showing care, and her retail income. The app is now a bridge to the stylist, not a substitute.
+
+- Client: describes her hair (colour, pattern, thickness), one goal, mornings, heat styling, current products and a note. No product suggestions. Ends with a summary to send to her stylist.
+- Stylist: opens the client's link, sees the hair rendered from the answers, and builds the routine. The old routine logic is now a starting template she can reorder, remove from or add to, plus her name and a note.
+- Client: opens the stylist's link and sees "Your routine from <stylist>", with the note, the steps and the oil step if the routine includes the oil.
+- Demo shortcuts on the summary and stylist screens let one person see both sides.
