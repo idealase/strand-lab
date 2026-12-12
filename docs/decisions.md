@@ -74,6 +74,12 @@ Context: shortly after the stylist-led deploy, the Continue button did nothing o
 
 Decision: stamp every stylesheet and module with a content hash, using an import map for modules, and fail CI if the hashes are stale. This keeps the site static with no build step. See [architecture.md](architecture.md#caching-and-asset-hashes).
 
+## 12. Next feature: practice steps on a locked-down engine (12 December 2026)
+
+Context: Brodie enjoyed experimenting with oil amounts and wants the same for every product a stylist prescribes. He also wants the hair renderer and the product model to survive large design changes.
+
+Decision (proposed, not started): first separate the hair engine from the app behind a versioned API, make it deterministic and cover it with physics, conservation and golden-image tests. Then add generic substance channels, a visible scalp with partings, and tools for serum, shampoo, conditioner, protectant and cream. See [plans/practice-steps.md](plans/practice-steps.md).
+
 ## Open questions
 
 - The visual identity: typefaces, palette and the treatment of the hair stage. Owner: Emma.

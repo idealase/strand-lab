@@ -72,4 +72,5 @@ Update the docs in the same pull request as the change they describe. Coding age
 
 - [docs/architecture.md](docs/architecture.md): how the app and renderer work, the link format and the tests
 - [docs/decisions.md](docs/decisions.md): what was decided, when and why, including reversed decisions
+- [docs/plans/practice-steps.md](docs/plans/practice-steps.md): the next feature, practice steps for every prescribed product, and the work to lock down the hair engine first
 - [AGENTS.md](AGENTS.md): rules for coding agents, including writing and design rules
