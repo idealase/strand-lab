@@ -193,7 +193,7 @@ Playwright runs on desktop Chromium, a Pixel 7 profile and an iPhone 14 profile 
 
 Page tests use `?tier=0&frames=N` so software WebGL does not starve the page, and run axe with reduced motion so it never measures text mid-fade.
 
-Golden images are rendered on the lab page with `?clock=manual&t=3`. Baselines are generated only in CI's Linux container by the "Update golden images" workflow (`.github/workflows/update-goldens.yml`), triggered by a commit message containing `[update-goldens]` or by hand. Software rendering differs slightly between platforms, so baselines are never made on a laptop. If a change alters the hair on purpose, regenerate the baselines and show the before and after images in the pull request.
+Golden images are rendered on the lab page with `?clock=manual&t=3`. The lab page marks itself ready only after the GPU has finished that frame and it has been shown, because slow CI runners otherwise timed out waiting for the canvas to settle. Baselines are generated only in CI's Linux container by the "Update golden images" workflow (`.github/workflows/update-goldens.yml`), triggered by a commit message containing `[update-goldens]` or by hand. Software rendering differs slightly between platforms, so baselines are never made on a laptop. If a change alters the hair on purpose, regenerate the baselines and show the before and after images in the pull request.
 
 ## CI and deployment
 

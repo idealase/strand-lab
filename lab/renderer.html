@@ -52,8 +52,11 @@
   if (q.get('concern')) { look.concern = q.get('concern'); hair.setLook(lookParams(look)); }
   if (q.get('clock') === 'manual') {
     // Deterministic still: jump to the targets, run a fixed amount of simulated time, draw once.
+    // Ready only after the GPU has finished the frame and it has been shown, so screenshots on
+    // slow software-GL runners never wait on an unfinished draw.
     hair.snap(); hair.advance(Number(q.get('t') || 3)); hair.render();
-    document.body.dataset.ready = 'true';
+    document.getElementById('hair').getContext('webgl2')?.finish();
+    requestAnimationFrame(() => requestAnimationFrame(() => { document.body.dataset.ready = 'true'; }));
   } else {
     const stats = document.getElementById('stats');
     let n = 0, t0 = performance.now();

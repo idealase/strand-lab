@@ -26,6 +26,6 @@ for (const [name, query] of Object.entries(SCENES)) {
     test.skip(!!process.env.LOCAL_CHROME, 'Baselines come from CI\'s Chromium build. A local Chrome renders slightly differently.');
     await page.goto(`/lab/renderer.html?clock=manual&t=3&tier=2&preserve&hideui&${query}`);
     await expect(page.locator('body[data-ready="true"]')).toHaveCount(1, { timeout: 30_000 });
-    await expect(page.locator('#hair')).toHaveScreenshot(`${name}.png`, { maxDiffPixelRatio: 0.003, animations: 'disabled' });
+    await expect(page.locator('#hair')).toHaveScreenshot(`${name}.png`, { maxDiffPixelRatio: 0.003, animations: 'disabled', timeout: 20_000 });
   });
 }
