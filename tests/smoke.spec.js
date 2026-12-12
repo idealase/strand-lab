@@ -6,7 +6,7 @@ test.describe('smoke', () => {
     const errors = [];
     page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
     page.on('pageerror', (e) => errors.push(String(e)));
-    await page.goto('/');
+    await page.goto('/?tier=0&frames=20');
     await expect(page).toHaveTitle(/Strand Lab/);
     await page.waitForTimeout(800);
     await info.attach('first-view', { body: await page.screenshot(), contentType: 'image/png' });
@@ -14,7 +14,7 @@ test.describe('smoke', () => {
   });
 
   test('has no serious accessibility violations', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/?tier=0&frames=20');
     const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
     const bad = violations.filter((v) => ['serious', 'critical'].includes(v.impact));
     expect(bad.map((v) => `${v.id}: ${v.help}`)).toEqual([]);

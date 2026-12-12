@@ -80,6 +80,7 @@ export function createSim({ cols = 16, rows = 7, segs = 24, length = 4.2 } = {})
     }
     if (ext) ext(pos, prev);
     for (let it = 0; it < 7; it++) solve();
+    spreadOil(dt);
   }
 
   function solve() {
@@ -116,6 +117,25 @@ export function createSim({ cols = 16, rows = 7, segs = 24, length = 4.2 } = {})
         const i = b + s * 3;
         const p = collide([pos[i], pos[i + 1], pos[i + 2]], s);
         pos[i] = p[0]; pos[i + 1] = p[1]; pos[i + 2] = p[2];
+      }
+    }
+  }
+
+  // Combing spreads oil: a little diffusion to neighbouring guides and along the strand.
+  const tmp = new Float32Array(N);
+  function spreadOil(dt) {
+    const k = Math.min(1, dt * 1.2);
+    tmp.set(oil);
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+      const g = r * cols + c;
+      for (let s = 1; s < S; s++) {
+        const i = g * S + s;
+        let sum = tmp[i - 1] * 0.6 + (s < S - 1 ? tmp[i + 1] : tmp[i]), n = 1.6;
+        if (c > 0) { sum += tmp[i - S]; n++; }
+        if (c < cols - 1) { sum += tmp[i + S]; n++; }
+        if (r > 0) { sum += tmp[i - cols * S]; n++; }
+        if (r < rows - 1) { sum += tmp[i + cols * S]; n++; }
+        oil[i] += (sum / n - tmp[i]) * k;
       }
     }
   }

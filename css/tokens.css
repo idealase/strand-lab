@@ -1,0 +1,58 @@
+/* Design tokens. One place for colour, type, space and motion, named so they map
+   one-to-one onto Figma variables (collection "Strand Lab", modes: default). */
+
+@font-face { font-family: "Bodoni Moda"; src: url("../assets/fonts/bodoni-moda-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Bodoni Moda"; src: url("../assets/fonts/bodoni-moda-latin-400-italic.woff2") format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: "Jost"; src: url("../assets/fonts/jost-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Jost"; src: url("../assets/fonts/jost-latin-500-normal.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }
+
+:root {
+  /* colour / surface */
+  --color-ivory: #f6efe5;
+  --color-paper: #fbf8f3;
+  --color-card: #f3ebdf;
+  --color-ink: #1b1512;
+  --color-ink-soft: #4a3e37;
+  --color-muted: #66584f;
+  --color-line: rgb(27 21 18 / 0.12);
+  --color-line-strong: rgb(27 21 18 / 0.28);
+  /* colour / accent: warm gold taken from the oil, not from any packaging */
+  --color-gold: #b38b4d;
+  --color-gold-deep: #7a5626;
+  --color-gold-soft: #e7d4ad;
+  --color-glow: #fff6e4;
+  --color-alert: #8c3b2a;
+
+  /* type */
+  --font-display: "Bodoni Moda", "Didot", "Bodoni 72", "Times New Roman", serif;
+  --font-ui: "Jost", "Futura", "Avenir Next", system-ui, sans-serif;
+  --text-eyebrow: 500 0.72rem/1.3 var(--font-ui);
+  --text-body: 400 1rem/1.55 var(--font-ui);
+  --text-small: 400 0.84rem/1.45 var(--font-ui);
+  --tracking-eyebrow: 0.22em;
+  --display-xl: clamp(2.5rem, 4.6vw + 0.6rem, 4.4rem);
+  --display-l: clamp(2rem, 2.8vw + 0.8rem, 3.1rem);
+  --display-m: clamp(1.25rem, 0.8vw + 0.9rem, 1.55rem);
+
+  /* space (4-pt scale) */
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 24px;
+  --space-6: 32px; --space-7: 48px; --space-8: 64px;
+
+  /* radius */
+  --radius-s: 12px; --radius-m: 18px; --radius-l: 28px; --radius-pill: 999px;
+
+  /* elevation */
+  --shadow-sheet: 0 -18px 48px -24px rgb(60 38 20 / 0.35);
+  --shadow-card: 0 18px 40px -28px rgb(60 38 20 / 0.45);
+
+  /* motion: long, damped, no bounce */
+  --ease-out: cubic-bezier(0.2, 0.7, 0.1, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.25, 1);
+  --dur-quick: 220ms;
+  --dur-scene: 720ms;
+  --dur-slow: 1100ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur-quick: 1ms; --dur-scene: 1ms; --dur-slow: 1ms; }
+}

@@ -28,7 +28,7 @@ export const TEXTURES = {
 
 const VIEWS = {
   portrait: { target: [0, -0.95, 0], dist: 9.6, yaw: 0.32, pitch: 0.05, fov: 30 },
-  lengths:  { target: [0, -2.1, 0], dist: 6.4, yaw: 0.22, pitch: 0.02, fov: 30 },
+  lengths:  { target: [0, -2.1, 0], dist: 6.6, yaw: 0.22, pitch: 0.02, fov: 30, follow: true },
 };
 
 export function webgl2Supported() {
@@ -147,7 +147,8 @@ export function createHair(canvas, opts = {}) {
 
   function applyStrokes(pos, prev) {
     if (swishT >= 0) {
-      const k = Math.sin(Math.min(1, swishT) * Math.PI) * 0.018;
+      // A gentle side-to-side sway, decaying: like a head turning.
+      const k = Math.sin(swishT * Math.PI * 2.2) * Math.exp(-swishT * 2.2) * 0.0045;
       for (let g = 0; g < G; g++) for (let s = 4; s < S; s++) { const i = (g * S + s) * 3; pos[i] += k * (s / S); }
     }
     if (!strokes.length || !basis) return;
@@ -169,7 +170,7 @@ export function createHair(canvas, opts = {}) {
           // Combing settles the strand (damps sideways motion), and deposits oil from the palms.
           prev[i] = lerp(prev[i], pos[i], 0.3 * w); prev[i + 2] = lerp(prev[i + 2], pos[i + 2], 0.3 * w);
           if (oilState.supply > 0) {
-            const amt = Math.min(oilState.supply, 0.02 * w * Math.min(3, Math.hypot(st.dx, st.dy) / 0.015));
+            const amt = Math.min(oilState.supply, 0.26 * w * Math.min(3, Math.hypot(st.dx, st.dy) / 0.015));
             sim.oil[k] = Math.min(2.6, sim.oil[k] + amt);
             oilState.supply -= amt;
           }
@@ -207,6 +208,7 @@ export function createHair(canvas, opts = {}) {
       if (Array.isArray(T[key])) for (let i = 0; i < 3; i++) P[key][i] += (T[key][i] - P[key][i]) * k;
       else P[key] += (T[key] - P[key]) * k;
     }
+    if (camT.follow) camT.target[1] = 0.1 - P.length * 0.52;
     for (const key of ['target']) for (let i = 0; i < 3; i++) cam[key][i] += (camT[key][i] - cam[key][i]) * k;
     for (const key of ['dist', 'yaw', 'pitch', 'fov']) cam[key] += (camT[key] - cam[key]) * k;
     const lk = 1 - Math.exp(-dt / 0.18);
@@ -215,7 +217,7 @@ export function createHair(canvas, opts = {}) {
     sim.state.volume = P.volume; sim.state.targetSeg = P.length / (S - 1);
     sim.state.wind = reduced ? 0 : 1;
     if (swishT >= 0) { swishT += dt * 1.6; if (swishT > 1.4) swishT = -1; }
-    for (let i = 0; i < 3 && auto.length; i++) strokes.push(auto.shift());
+    if (auto.length) strokes.push(auto.shift());
     acc += dt;
     let steps = 0;
     while (acc >= 1 / 60 && steps < 3) { sim.step(1 / 60, applyStrokes); acc -= 1 / 60; steps++; }
@@ -287,7 +289,7 @@ export function createHair(canvas, opts = {}) {
   return {
     set(next) { Object.assign(look, next); applyLook(); },
     get look() { return { ...look }; },
-    setView(name) { Object.assign(camT, structuredClone(VIEWS[name] || VIEWS.portrait)); },
+    setView(name) { const v = structuredClone(VIEWS[name] || VIEWS.portrait); camT.follow = !!v.follow; Object.assign(camT, v); },
     setMode(m) { mode = m; canvas.dataset.mode = m; },
     setLight(x, y) { lightT.x = x; lightT.y = y; },
     fillOil, coverage,

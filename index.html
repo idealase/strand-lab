@@ -1,50 +1,211 @@
 <!DOCTYPE html>
 <html lang="en-AU">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f6efe5"><title>Strand Lab · The shine studio</title><link rel="icon" href="favicon.svg" type="image/svg+xml">
-<style>
-:root{color-scheme:light;--paper:#f6efe5;--ink:#281b17;--muted:#6c5248;--line:#d4bdb0;--accent:#7e362c}
-*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 system-ui,sans-serif}main{max-width:1120px;margin:auto;padding:clamp(16px,4vw,46px)}header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:clamp(16px,3vw,32px)}.label,legend,figcaption,.eyebrow{font:700 .71rem/1.4 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.115em}.brand{font:700 1.35rem Georgia,serif}.eyebrow{color:var(--accent);margin:0 0 8px}.studio{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:clamp(24px,5vw,64px);align-items:center}figure{position:relative;margin:0;overflow:hidden;border-radius:190px 190px 21px 21px;background:#ead5c6;isolation:isolate}svg{display:block;width:100%;max-height:520px}figcaption{position:absolute;bottom:15px;left:17px;color:#4d3026;background:#f8e8d9;padding:7px 10px;border-radius:30px}.swish{position:absolute;right:12px;bottom:11px;background:#fff2e6}.swish span{color:var(--accent)}h1{font:400 clamp(3rem,6vw,5.25rem)/.92 Georgia,serif;letter-spacing:-.06em;margin:0 0 14px}h1 em{color:var(--accent);font-weight:400}.intro{color:var(--muted);margin:0 0 22px;max-width:34ch}.controls{display:grid;gap:12px}fieldset{border:0;padding:0;margin:0;min-width:0}legend{padding:0;margin-bottom:5px;color:var(--muted)}.choices{display:flex;flex-wrap:wrap;gap:6px}button{font:650 .87rem/1.2 system-ui,sans-serif;color:var(--ink);background:transparent;border:1px solid #ab887a;border-radius:24px;min-height:42px;padding:7px 13px;cursor:pointer;touch-action:manipulation}button:hover{border-color:var(--accent);background:#f1ded0}button[aria-pressed=true]{background:var(--ink);color:#fff3e7;border-color:var(--ink)}button:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:3px}.readout{margin:17px 0 0;display:flex;gap:10px;align-items:center;min-height:44px;border-top:1px solid var(--line);padding-top:11px}.readout b{font:italic 1.2rem Georgia,serif}#compare{margin-left:auto;white-space:nowrap}.note{font-size:.78rem;color:var(--muted);margin:7px 0 0}details{border-top:1px solid var(--line);margin-top:23px;padding-top:11px;font-size:.85rem;color:var(--muted)}summary{cursor:pointer;color:var(--ink);font-weight:650}details p{max-width:68ch}a{color:var(--accent)}#hair{transform-origin:49% 15%;transform-box:view-box}.sway{animation:sway .62s cubic-bezier(.2,.66,.35,1)}@keyframes sway{0%,100%{transform:rotate(0deg)}30%{transform:rotate(-7deg)}64%{transform:rotate(3deg)}}@media(prefers-reduced-motion:reduce){.sway{animation:none}}@media(max-width:700px){.studio{grid-template-columns:1fr;gap:13px}.heading{display:contents}.intro{margin:0}.hero{grid-row:4}h1{margin:0;font-size:clamp(2.75rem,12vw,4rem)}.controls{gap:8px}.tune{grid-row:5}svg{max-height:295px}header{margin-bottom:13px}.readout{margin-top:12px}}@media(max-width:360px){button{padding:7px 9px}figcaption{bottom:14px;left:9px}}
-</style>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Strand Lab · Un rituel pour vos cheveux</title>
+<meta name="description" content="Tell Strand Lab about your hair. It composes a salon ritual, lets you try the finish on real-time hair, and gives you a card for your stylist.">
+<meta name="theme-color" content="#f6efe5">
+<meta property="og:title" content="Strand Lab · Un rituel pour vos cheveux">
+<meta property="og:description" content="A salon ritual for your hair, and a card to take to your stylist.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/bodoni-moda-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/jost-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/app.css">
 </head>
-<body><main><header><span class="brand">Strand Lab</span><span class="label">The shine studio</span></header>
-<section class="studio" aria-labelledby="title">
-<figure class="hero" id="stage">
-<svg viewBox="0 0 500 470" role="img" aria-labelledby="artTitle"><title id="artTitle">Illustrated chestnut hair swatch</title><defs>
-<radialGradient id="bg"><stop stop-color="#f9ebdb"/><stop offset="1" stop-color="#dcb3a1"/></radialGradient>
-<radialGradient id="halo"><stop stop-color="#fffcda" stop-opacity=".6"/><stop offset="1" stop-color="#ffecca" stop-opacity="0"/></radialGradient>
-<linearGradient id="shine" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#ffe4a1" stop-opacity="0"/><stop offset=".32" stop-color="#ffe7bc" stop-opacity=".72"/><stop offset=".52" stop-color="#fff1cf"/><stop offset=".71" stop-color="#e4a362" stop-opacity=".7"/><stop offset="1" stop-color="#c77b5c" stop-opacity="0"/></linearGradient>
-</defs><path fill="url(#bg)" d="M0 0h500v470H0z"/><circle cx="251" cy="223" r="164" fill="none" stroke="#f9e5d4" stroke-width="1"/><circle cx="251" cy="223" r="143" fill="none" stroke="#f9e5d4" stroke-width="1" opacity=".6"/><ellipse id="halo-light" cx="190" cy="163" rx="150" ry="136" fill="url(#halo)"/><path fill="#fff4df" d="M111 98l3 12 12 3-12 3-3 12-3-12-12-3 12-3zm249 229 2 8 8 2-8 2-2 8-2-8-8-2 8-2z"/><g id="hair"><g id="strands"></g><g id="highlights"></g><g id="flyaways"></g></g></svg>
-<button class="swish" id="swish" type="button">Swish <span aria-hidden="true">↝</span></button><figcaption id="mode">Look / 1 drop</figcaption></figure>
-<div class="heading"><p class="eyebrow">A little hair experiment</p><h1 id="title">Give it<br> a <em>gloss.</em></h1><p class="intro">Try a drop of oil and see what happens to shine and shape.</p>
-<div class="tune"><div class="controls"><fieldset><legend>Elixir Ultime oil</legend><div class="choices" id="oil"><button type="button" data-v="0" aria-pressed="false">Bare</button><button type="button" data-v="1" aria-pressed="true">1 drop</button><button type="button" data-v="2" aria-pressed="false">2 drops</button></div></fieldset><fieldset><legend>Strands</legend><div class="choices" id="texture"><button type="button" data-v="fine" aria-pressed="false">Fine</button><button type="button" data-v="medium" aria-pressed="true">Medium</button><button type="button" data-v="thick" aria-pressed="false">Thick</button></div></fieldset></div>
-<p class="readout"><b id="result" aria-live="polite">Soft gloss</b><button id="compare" type="button" aria-pressed="false">Show bare</button></p><p class="note">A visual comparison, not a measured prediction.</p>
-</div></div></section>
-<details><summary>Where does Genesis fit?</summary><p>Genesis is a scalp serum. Kérastase’s breakage claim is for a shampoo, mask and serum regimen; it does not establish extra hair growth. Elixir Ultime oil goes on the mid-lengths and ends. In this illustration, oil adds shine and can weigh down finer hair. That’s a scenario to try, not a measured dose-response or a tested effect of using both products together.</p><p>Product sources: <a href="https://www.kerastase.com.au/collections/genesis/genesis-serum-anti-chute-fortifiant/au-genesis-serum-anti-chute-fortifiant.html">Genesis</a> and <a href="https://www.kerastase.com.au/collections/elixir-ultime/elixir-ultime-refillable-hair-oil/KER_00303.html">Elixir Ultime</a>. Independent demo, not affiliated with Kérastase.</p></details>
-</main><script>
-const el=id=>document.getElementById(id);
-const curves={fine:{width:65,settle:12,frizz:1.2},medium:{width:82,settle:8,frizz:1},thick:{width:98,settle:5,frizz:.8}};
-let dose=1,texture='medium',bare=false;
-const ns='http://www.w3.org/2000/svg', palette=['#3e1f18','#5a2c20','#7a3927','#985137','#aa6549','#713c30','#4b261d','#bf8057','#6c3021'];
-function path(d,stroke,w,alpha){const p=document.createElementNS(ns,'path');p.setAttribute('d',d);p.setAttribute('fill','none');p.setAttribute('stroke',stroke);p.setAttribute('stroke-width',w);p.setAttribute('stroke-linecap','round');p.setAttribute('opacity',alpha);return p}
-function draw(){
- const o=bare?0:dose,t=curves[texture],w=t.width-o*t.settle, bodies=[],lights=[],extras=[];
- for(let i=0;i<138;i++){
- const q=i/137*2-1, v=Math.sin(i*21.123)*.5+.5, z=q*w, r=Math.sin(i*5.651)*4;
- const a=237+z*.55,b=112+z*.32,c=346+z*.95,d=333+z*.85,e=203+z*.76, f=162+z*.57, end=204+z*.64+r*2, y=393+Math.sin(q*3.1)*21-39*Math.abs(q)+v*12;
- const start=76+22*Math.abs(q);
- const line='M '+a+' '+start+' C '+b+' 149 '+(228+z*.85)+' 187 '+c+' 224 C '+d+' 311 '+e+' 269 '+f+' 323 Q '+(f-22)+' '+(369+r)+' '+end+' '+y;
- bodies.push(path(line,palette[(i*11+Math.floor(i/8))%palette.length],(3.7+v*2.1)*(w/76),.78+v*.2));
- if(i%2===0)lights.push(path('M '+(217+z*.62)+' 128 Q '+(211+z*.63)+' 174 '+(289+z*.92)+' 202', 'url(#shine)', (1+v*2.3)*w/76, (.13+o*.22)*(0.4+v*.6)));
- if(i%5===0)lights.push(path('M '+(284+z*.85)+' 277 Q '+(176+z*.66)+' 291 '+(162+z*.57)+' 326','url(#shine)',1.1+v, (.14+o*.19)*(.4+v*.6)));
- }
- for(let i=0;i<18-o*5;i++){const j=(i/17)*2-1,k=w*j,kick=(17+13*Math.sin(i*5))*t.frizz; extras.push(path('M '+(230+k*.49)+' 100 Q '+(125+k*.4-kick)+' 161 '+(280+k*.9+kick)+' 211 T '+(201+k*.67+kick)+' '+(404+7*Math.sin(i*12)),palette[(i+2)%palette.length],.62,.52));}
- el('strands').replaceChildren(...bodies);el('highlights').replaceChildren(...lights);el('flyaways').replaceChildren(...extras);
- el('mode').textContent=bare?'Compare / bare':o===0?'Look / bare':'Look / '+o+' '+(o===1?'drop':'drops');
- el('result').textContent=o===0?'Natural texture':o===1?'Soft gloss':texture==='fine'?'High gloss · less lift':'High gloss · smoother shape';
- el('artTitle').textContent='Illustrated '+texture+' chestnut strands, '+(o===0?'without oil':o+' '+(o===1?'drop':'drops')+' of oil');
- const comp=el('compare');comp.hidden=dose===0;comp.textContent=bare?'Back to oil':'Show bare';comp.setAttribute('aria-pressed',String(bare));
-}
-function swish(){const h=el('hair');h.classList.remove('sway');void h.getBoundingClientRect();h.classList.add('sway')}
-for(const group of ['oil','texture'])for(const button of el(group).querySelectorAll('button'))button.addEventListener('click',()=>{for(const b of el(group).querySelectorAll('button'))b.setAttribute('aria-pressed',String(b===button));if(group==='oil'){dose=Number(button.dataset.v);bare=false}else texture=button.dataset.v;draw();swish()});
-el('compare').addEventListener('click',()=>{bare=!bare;draw()});el('swish').addEventListener('click',swish);draw();
-</script></body></html>
+<body>
+<div class="app" id="app" data-scene="accueil">
+  <div class="stage" id="stage">
+    <canvas id="hair" role="img" aria-label="Rendered hair, seen from behind. Move your pointer to move the light; drag to run your fingers through it."></canvas>
+    <header class="bar">
+      <a class="wordmark" href="./">Strand <i>Lab</i></a>
+      <ol class="progress" id="progress" aria-label="Your progress">
+        <li data-for="shade"><span class="sr-only">Step 1, shade: </span>I</li>
+        <li data-for="pattern"><span class="sr-only">Step 2, pattern: </span>II</li>
+        <li data-for="texture"><span class="sr-only">Step 3, texture: </span>III</li>
+        <li data-for="concern"><span class="sr-only">Step 4, wish: </span>IV</li>
+        <li data-for="rituel"><span class="sr-only">Step 5, ritual: </span>V</li>
+      </ol>
+    </header>
+    <p class="hint" id="hint">Move your finger through the light</p>
+  </div>
+
+  <main class="panel" id="panel">
+    <!-- Accueil -->
+    <section class="scene" data-scene="accueil" aria-labelledby="t-accueil">
+      <p class="eyebrow">Un rituel pour vos cheveux</p>
+      <h1 id="t-accueil" tabindex="-1">Your hair, <em>in its best&nbsp;light.</em></h1>
+      <p class="lede">Tell us about your hair. We’ll compose a salon ritual, let you try the finish, and give you a card to take to your stylist.</p>
+      <div class="actions">
+        <button class="btn btn-primary" type="button" data-go="shade">Begin <span class="arrow" aria-hidden="true">→</span></button>
+        <span class="fine" style="margin:0">About two minutes. Nothing to sign up for.</span>
+      </div>
+      <p class="fine">An independent project. Not affiliated with Kérastase; product names link to <a href="https://www.kerastase.com.au/" rel="noopener">kerastase.com.au</a>.</p>
+    </section>
+
+    <!-- I. Shade -->
+    <section class="scene" data-scene="shade" aria-labelledby="t-shade" hidden>
+      <p class="eyebrow"><span class="n">i.</span>Teinte</p>
+      <h2 id="t-shade" tabindex="-1">First, your <em>shade.</em></h2>
+      <fieldset class="swatches" id="f-shade">
+        <legend class="sr-only">Hair shade</legend>
+        <label class="choice swatch"><input type="radio" name="shade" value="noir"><span class="face"><span class="chip" style="--chip: radial-gradient(circle at 30% 30%, #4a3f3a, #120d0b 70%)"></span><span class="name">Noir</span></span></label>
+        <label class="choice swatch"><input type="radio" name="shade" value="brunette" checked><span class="face"><span class="chip" style="--chip: radial-gradient(circle at 30% 30%, #8a5a3c, #2e1810 70%)"></span><span class="name">Brunette</span></span></label>
+        <label class="choice swatch"><input type="radio" name="shade" value="copper"><span class="face"><span class="chip" style="--chip: radial-gradient(circle at 30% 30%, #d9874f, #6e2a12 72%)"></span><span class="name">Copper</span></span></label>
+        <label class="choice swatch"><input type="radio" name="shade" value="blonde"><span class="face"><span class="chip" style="--chip: radial-gradient(circle at 30% 30%, #f3dcae, #a77b45 75%)"></span><span class="name">Blonde</span></span></label>
+        <label class="choice swatch"><input type="radio" name="shade" value="silver"><span class="face"><span class="chip" style="--chip: radial-gradient(circle at 30% 30%, #f2f1f0, #8d8c8f 75%)"></span><span class="name">Silver</span></span></label>
+      </fieldset>
+      <fieldset>
+        <legend class="group-label">Is it coloured?</legend>
+        <div class="segmented">
+          <label class="choice"><input type="radio" name="state" value="natural" checked><span class="face">Natural</span></label>
+          <label class="choice"><input type="radio" name="state" value="coloured"><span class="face">Coloured</span></label>
+          <label class="choice"><input type="radio" name="state" value="lightened"><span class="face">Lightened</span></label>
+        </div>
+      </fieldset>
+      <div class="actions">
+        <button class="btn btn-text" type="button" data-back>Back</button>
+        <button class="btn btn-primary" type="button" data-go="pattern">Continue <span class="arrow" aria-hidden="true">→</span></button>
+      </div>
+    </section>
+
+    <!-- II. Pattern -->
+    <section class="scene" data-scene="pattern" aria-labelledby="t-pattern" hidden>
+      <p class="eyebrow"><span class="n">ii.</span>Mouvement</p>
+      <h2 id="t-pattern" tabindex="-1">How does it <em>fall?</em></h2>
+      <fieldset class="tiles" id="f-pattern">
+        <legend class="sr-only">Hair pattern</legend>
+        <label class="choice tile"><input type="radio" name="pattern" value="straight"><span class="face">
+          <svg viewBox="0 0 120 44" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M14 4v36M30 4v36M46 4v36M62 4v36M78 4v36M94 4v36M110 4v36"/></svg>
+          <span class="name">Straight</span><span class="desc">Lies flat from root to end</span></span></label>
+        <label class="choice tile"><input type="radio" name="pattern" value="wavy" checked><span class="face">
+          <svg viewBox="0 0 120 44" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M14 4c-6 7 6 11 0 18s6 11 0 18M38 4c-6 7 6 11 0 18s6 11 0 18M62 4c-6 7 6 11 0 18s6 11 0 18M86 4c-6 7 6 11 0 18s6 11 0 18M110 4c-6 7 6 11 0 18s6 11 0 18"/></svg>
+          <span class="name">Wavy</span><span class="desc">Soft S-bends through the lengths</span></span></label>
+        <label class="choice tile"><input type="radio" name="pattern" value="curly"><span class="face">
+          <svg viewBox="0 0 120 44" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M22 3c-9 3-9 9 0 10s9 8 0 10-9 8 0 10 8 7 0 9M60 3c-9 3-9 9 0 10s9 8 0 10-9 8 0 10 8 7 0 9M98 3c-9 3-9 9 0 10s9 8 0 10-9 8 0 10 8 7 0 9"/></svg>
+          <span class="name">Curly</span><span class="desc">Defined spirals and ringlets</span></span></label>
+        <label class="choice tile"><input type="radio" name="pattern" value="coily"><span class="face">
+          <svg viewBox="0 0 120 44" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M20 3l6 3-6 3 6 3-6 3 6 3-6 3 6 3-6 3 6 3-6 3 6 3M46 3l6 3-6 3 6 3-6 3 6 3-6 3 6 3-6 3 6 3-6 3 6 3M72 3l6 3-6 3 6 3-6 3 6 3-6 3 6 3-6 3 6 3-6 3 6 3M98 3l6 3-6 3 6 3-6 3 6 3-6 3 6 3-6 3 6 3-6 3 6 3"/></svg>
+          <span class="name">Coily</span><span class="desc">Tight coils, lots of shrinkage</span></span></label>
+      </fieldset>
+      <div class="actions">
+        <button class="btn btn-text" type="button" data-back>Back</button>
+        <button class="btn btn-primary" type="button" data-go="texture">Continue <span class="arrow" aria-hidden="true">→</span></button>
+      </div>
+    </section>
+
+    <!-- III. Texture -->
+    <section class="scene" data-scene="texture" aria-labelledby="t-texture" hidden>
+      <p class="eyebrow"><span class="n">iii.</span>Matière</p>
+      <h2 id="t-texture" tabindex="-1">Feel a single <em>strand.</em></h2>
+      <p class="lede">Roll one hair between your finger and thumb.</p>
+      <fieldset class="tiles three" id="f-texture">
+        <legend class="sr-only">Strand texture</legend>
+        <label class="choice tile"><input type="radio" name="texture" value="fine"><span class="face">
+          <svg viewBox="0 0 120 44" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round"><path stroke-width="0.6" d="M8 30C40 6 80 40 112 14"/></svg>
+          <span class="name">Fine</span><span class="desc">Barely there</span></span></label>
+        <label class="choice tile"><input type="radio" name="texture" value="medium" checked><span class="face">
+          <svg viewBox="0 0 120 44" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round"><path stroke-width="1.6" d="M8 30C40 6 80 40 112 14"/></svg>
+          <span class="name">Medium</span><span class="desc">You can feel it</span></span></label>
+        <label class="choice tile"><input type="radio" name="texture" value="thick"><span class="face">
+          <svg viewBox="0 0 120 44" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round"><path stroke-width="3.2" d="M8 30C40 6 80 40 112 14"/></svg>
+          <span class="name">Thick</span><span class="desc">Firm, almost wiry</span></span></label>
+      </fieldset>
+      <div class="actions">
+        <button class="btn btn-text" type="button" data-back>Back</button>
+        <button class="btn btn-primary" type="button" data-go="concern">Continue <span class="arrow" aria-hidden="true">→</span></button>
+      </div>
+    </section>
+
+    <!-- IV. Concern -->
+    <section class="scene" data-scene="concern" aria-labelledby="t-concern" hidden>
+      <p class="eyebrow"><span class="n">iv.</span>Désir</p>
+      <h2 id="t-concern" tabindex="-1">What would you <em>change?</em></h2>
+      <fieldset class="wishes" id="f-concern">
+        <legend class="sr-only">Choose the one thing you would most like to change</legend>
+      </fieldset>
+      <div class="actions">
+        <button class="btn btn-text" type="button" data-back>Back</button>
+        <button class="btn btn-primary" type="button" data-go="rituel" id="to-rituel" disabled>Compose my rituel <span class="arrow" aria-hidden="true">→</span></button>
+      </div>
+    </section>
+
+    <!-- V. Rituel -->
+    <section class="scene" data-scene="rituel" aria-labelledby="t-rituel" hidden>
+      <p class="eyebrow"><span class="n">v.</span>Votre rituel</p>
+      <h2 id="t-rituel" tabindex="-1">Your <em>rituel.</em></h2>
+      <p class="profile" id="profile"></p>
+      <ol class="steps" id="steps" aria-label="Ritual steps, in order"></ol>
+      <div class="carousel-nav">
+        <button class="nav-btn" type="button" id="prev" aria-label="Previous step">←</button>
+        <div class="dots" id="dots" aria-hidden="true"></div>
+        <button class="nav-btn" type="button" id="next" aria-label="Next step">→</button>
+      </div>
+      <p class="fine">Directions are from kerastase.com.au. Where it gives none, follow the label.</p>
+      <div class="actions">
+        <button class="btn btn-text" type="button" data-back>Back</button>
+        <button class="btn btn-primary" type="button" data-go="finish">Try the finish <span class="arrow" aria-hidden="true">→</span></button>
+      </div>
+    </section>
+
+    <!-- Finish -->
+    <section class="scene" data-scene="finish" aria-labelledby="t-finish" hidden>
+      <p class="eyebrow">La touche finale</p>
+      <h2 id="t-finish" tabindex="-1">Now, <em>the oil.</em></h2>
+      <ol class="instructions" id="instructions">
+        <li data-step="0">Press and hold the drop to dispense.</li>
+        <li data-step="1">Stroke down through the lengths on the hair.</li>
+        <li data-step="2">Keep it off the roots.</li>
+      </ol>
+      <div class="dispense">
+        <button class="drop-btn" id="drop" type="button" aria-describedby="drops-help">
+          <svg class="ring" viewBox="0 0 102 102" aria-hidden="true"><circle cx="51" cy="51" r="48"/></svg>
+          <svg class="drop" viewBox="0 0 34 44" aria-hidden="true"><defs><linearGradient id="g-drop" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#f6dfa6"/><stop offset="1" stop-color="#a8752e"/></linearGradient></defs><path d="M17 2c6 9 14 17 14 26a14 14 0 0 1-28 0C3 19 11 11 17 2z" fill="url(#g-drop)"/><path d="M10 28a7 7 0 0 0 6 8" stroke="#fff6e0" stroke-width="2.2" fill="none" stroke-linecap="round" opacity=".85"/></svg>
+          <span class="sr-only">Dispense a drop of oil</span>
+        </button>
+        <div class="drops-count">
+          <b id="drops">0</b><span id="drops-help">in your palm · <span id="rec"></span></span>
+          <span class="tools"><button class="btn btn-text" type="button" id="auto">Do it for me</button><button class="btn btn-text" type="button" id="reset">Start over</button></span>
+        </div>
+      </div>
+      <p class="advice" id="advice" aria-live="polite">Press and hold the drop.</p>
+      <div class="gauge" aria-hidden="true">
+        <div class="gauge-row"><span class="label">Lengths</span><div class="track"><span class="ideal" id="ideal"></span><span class="mark" id="m-len" style="left:0%"></span><span class="ticks"><span>bare</span><span>gloss</span><span>heavy</span></span></div></div>
+        <div class="gauge-row"><span class="label">Roots</span><div class="track"><span class="mark" id="m-root" style="left:0%"></span><span class="ticks"><span>clean</span><span></span><span>oily</span></span></div></div>
+      </div>
+      <fieldset class="days">
+        <legend class="group-label">See it on</legend>
+        <div class="segmented">
+          <label class="choice"><input type="radio" name="day" value="0" checked><span class="face">Day one</span></label>
+          <label class="choice"><input type="radio" name="day" value="1"><span class="face">Day three</span></label>
+        </div>
+      </fieldset>
+      <div class="actions">
+        <button class="btn btn-text" type="button" data-back>Back</button>
+        <button class="btn btn-primary" type="button" data-go="carte">Keep my rituel <span class="arrow" aria-hidden="true">→</span></button>
+      </div>
+    </section>
+
+    <!-- Carte -->
+    <section class="scene" data-scene="carte" aria-labelledby="t-carte" hidden>
+      <p class="eyebrow" id="carte-eyebrow">Pour votre coiffeur</p>
+      <h2 id="t-carte" tabindex="-1">Your <em>card.</em></h2>
+      <p class="lede" id="carte-lede">Show it at your next appointment, or send it ahead. Your stylist sees your hair, your wish and your rituel.</p>
+      <article class="carte" id="carte" aria-label="Ritual card"></article>
+      <label class="note-field">
+        <span class="group-label">A note for your stylist <span style="text-transform:none;letter-spacing:0">(optional)</span></span>
+        <textarea id="note" maxlength="280" placeholder="e.g. Growing it out. Happy to try a gloss."></textarea>
+      </label>
+      <div class="actions">
+        <button class="btn btn-primary" type="button" id="share">Send to my stylist</button>
+        <button class="btn btn-ghost" type="button" id="copy">Copy link</button>
+        <button class="btn btn-text" type="button" id="again">Start again</button>
+      </div>
+    </section>
+  </main>
+</div>
+<p class="sr-only" aria-live="polite" id="live"></p>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
