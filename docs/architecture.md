@@ -171,6 +171,10 @@ GitHub Actions (`.github/workflows/ci.yml`) runs on every pull request and every
 
 `main` is served by GitHub Pages from the repository root. The site is reached at https://www.sandford.systems/strand-lab/ (the `idealase.github.io` address redirects there).
 
+## Planned changes
+
+The engine is due to move into `js/engine/` behind a versioned API, with generic substance channels, a visible scalp and deterministic tests. See [plans/practice-steps.md](plans/practice-steps.md).
+
 ## Known limits
 
 - Rendering has been verified in software WebGL on CI and in headless Chrome. Real-device performance, especially iOS Safari, needs checking by hand.
