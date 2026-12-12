@@ -1,31 +1,13 @@
-// Real-time hair. createHair(canvas) → controller.
-// The look is driven by a small set of parameters that tween smoothly, so
-// changing "straight" to "curly" lets the hair visibly curl rather than snap.
-import { createSim } from './sim.js';
-import { VERT, FRAG } from './shaders.js';
+// @ts-check
+// Real-time hair engine. Internal module: import from ./index.js.
+// The engine knows hair, not products or screens. Its look is a set of numeric parameters
+// (see HairLook in index.js) that tween smoothly, so changing curl lets the hair visibly curl.
+import { createSim } from './sim/strands.js';
+import { VERT, FRAG } from './render/shaders.js';
 import { perspective, lookAt, mul, v3, rng, clamp, lerp, smoothstep } from './math.js';
 
-export const SHADES = {
-  noir:     { albedo: [0.030, 0.024, 0.022], tint: [0.55, 0.42, 0.36], root: 0.85, tip: 1.15 },
-  brunette: { albedo: [0.062, 0.033, 0.021], tint: [0.9, 0.6, 0.42], root: 0.8, tip: 1.3 },
-  copper:   { albedo: [0.25, 0.075, 0.03], tint: [1.00, 0.55, 0.3], root: 0.75, tip: 1.2 },
-  blonde:   { albedo: [0.46, 0.31, 0.16], tint: [1.00, 0.86, 0.62], root: 0.55, tip: 1.15 },
-  silver:   { albedo: [0.26, 0.26, 0.28], tint: [0.85, 0.88, 0.95], root: 0.85, tip: 1.08 },
-};
-
-export const PATTERNS = {
-  straight: { curlAmp: 0.0, curlFreq: 0.8, waveAmp: 0.006, waveFreq: 0.35, frizz: 0.18, length: 4.4, volume: 0.28, fly: 0.35, rsegs: 32, puff: 0.0 },
-  wavy:     { curlAmp: 0.0, curlFreq: 0.8, waveAmp: 0.075, waveFreq: 0.62, frizz: 0.42, length: 4.1, volume: 0.4, fly: 0.55, rsegs: 36, puff: 0.06 },
-  curly:    { curlAmp: 0.085, curlFreq: 2.4, waveAmp: 0.015, waveFreq: 0.5, frizz: 0.55, length: 3.3, volume: 0.62, fly: 0.7, rsegs: 72, puff: 0.3 },
-  coily:    { curlAmp: 0.05, curlFreq: 5.2, waveAmp: 0.0, waveFreq: 0.5, frizz: 0.75, length: 2.6, volume: 0.85, fly: 0.85, rsegs: 104, puff: 0.5 },
-};
-
-export const TEXTURES = {
-  fine:   { width: 0.78, spread: 0.13, clump: 0.22, capacity: 1.0, volume: -0.1 },
-  medium: { width: 1.0, spread: 0.15, clump: 0.18, capacity: 1.7, volume: 0.0 },
-  thick:  { width: 1.32, spread: 0.17, clump: 0.14, capacity: 2.2, volume: 0.12 },
-};
-
+/** @typedef {{ target: number[], dist: number, yaw: number, pitch: number, fov: number, follow?: boolean }} View */
+/** @type {Record<string, View>} */
 const VIEWS = {
   portrait: { target: [0, -0.95, 0], dist: 9.6, yaw: 0.32, pitch: 0.05, fov: 30 },
   lengths:  { target: [0, -2.1, 0], dist: 6.6, yaw: 0.22, pitch: 0.02, fov: 30, follow: true },
@@ -35,7 +17,12 @@ export function webgl2Supported() {
   try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; }
 }
 
-export function createHair(canvas, opts = {}) {
+/**
+ * @param {HTMLCanvasElement} canvas
+ * @param {import('./index.js').EngineOptions} [opts]
+ * @returns {import('./index.js').HairEngine}
+ */
+export function createHairEngine(canvas, opts = {}) {
   const gl = canvas.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: true, powerPreference: 'high-performance', preserveDrawingBuffer: !!opts.preserve });
   if (!gl) throw new Error('WebGL2 unavailable');
   const reduced = opts.reducedMotion ?? matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -69,48 +56,35 @@ export function createHair(canvas, opts = {}) {
 
   // --- parameters (current tweens towards target)
   const P = {
-    albedo: [...SHADES.brunette.albedo], tint: [...SHADES.brunette.tint], root: 0.75, tip: 1.25,
+    albedo: [0.062, 0.033, 0.021], tint: [0.9, 0.6, 0.42], root: 0.75, tip: 1.25,
     rsegs: 36, puff: 0.06, curlAmp: 0, curlFreq: 0.8, waveAmp: 0.075, waveFreq: 0.62, frizz: 0.42, fly: 0.55, length: 4.1, volume: 0.4,
     width: 1, spread: 0.15, clump: 0.18, specExp: 90, specStr: 0.55, exposure: 1.0, oilScale: 1, bare: 1, frame: 1,
   };
   const T = structuredClone(P);
-  const look = { shade: 'brunette', pattern: 'wavy', texture: 'medium', age: 0, concern: null, treated: false };
   const cam = { ...VIEWS.portrait }, camT = { ...VIEWS.portrait };
   const light = { x: -0.35, y: 0.15 }, lightT = { x: -0.35, y: 0.15 };
-  let comparing = false, mode = 'light';
+  let mode = 'light';
   const parallax = { x: 0, y: 0 };
 
-  function applyLook() {
-    const sh = SHADES[look.shade], pa = PATTERNS[look.pattern], tx = TEXTURES[look.texture];
-    T.albedo = [...sh.albedo]; T.tint = [...sh.tint]; T.root = sh.root; T.tip = sh.tip;
-    Object.assign(T, { curlAmp: pa.curlAmp, curlFreq: pa.curlFreq, waveAmp: pa.waveAmp, waveFreq: pa.waveFreq,
-      fly: pa.fly, length: pa.length, rsegs: pa.rsegs, puff: pa.puff, width: tx.width, spread: tx.spread, clump: tx.clump });
-    // The concern sets the "before"; the ritual (treated) mostly resolves it.
-    const c = look.treated ? 0.25 : 1;
-    const dull = { shine: 0.45, dryness: 0.3, damage: 0.3 }[look.concern] || 0;
-    const frizzy = { frizz: 0.9, dryness: 0.45, damage: 0.35 }[look.concern] || 0;
-    const flat = look.concern === 'body' ? 0.18 : 0;
-    T.frizz = pa.frizz * (1 + frizzy * c) * (1 + 0.6 * look.age) * (look.treated ? 0.8 : 1);
-    T.fly = pa.fly * (1 + (look.concern === 'damage' || look.concern === 'fall' ? 0.8 : 0.3 * frizzy) * c);
-    T.volume = clamp(pa.volume + tx.volume - flat * c, 0.08, 0.95);
-    T.specExp = (look.shade === 'blonde' || look.shade === 'silver' ? 140 : 220) * (1 - 0.35 * dull * c);
-    T.specStr = (look.shade === 'noir' ? 0.8 : 0.6) * (1 - dull * c) * (1 - 0.25 * look.age) * (look.treated ? 1.15 : 1);
-    T.oilScale = comparing ? 0 : 1 - 0.42 * look.age;
-    T.bare = mode === 'apply' ? 0.38 : 1;
+  /** Set target look parameters. Keys in `instant` jump straight to the new value. */
+  function setLook(params, { instant = [] } = {}) {
+    for (const [key, value] of Object.entries(params)) {
+      if (!(key in T)) throw new Error(`Unknown look parameter: ${key}`);
+      T[key] = Array.isArray(value) ? [...value] : value;
+      if (instant.includes(key)) P[key] = Array.isArray(value) ? [...value] : value;
+    }
   }
-  applyLook();
 
-  // --- oil supply and application
-  const oilState = { supply: 0, drops: 0 };
+  // --- oil on the strands, and the brush that strokes deposit from
+  // Oil is measured in units per guide point: 1.0 reads as well oiled, above about 1.3 as heavy.
+  // The engine knows nothing about drops or products. The practice layer converts drops to units.
+  const brush = { supply: 0 };
   const mid = new Float32Array(S); for (let s = 0; s < S; s++) mid[s] = smoothstep(0.22, 0.5, s / (S - 1));
-  // Oil is tracked in "units": 1.0 on a point = well-oiled; >1.3 = heavy. One drop holds
-  // enough for the whole length region of fine hair; thicker hair has more surface to cover.
+  /** Sum of the mid-lengths-and-ends profile over all guide points (units for 1.0 everywhere on the lengths). */
   let lenPoints = 0; for (let s = 0; s < S; s++) lenPoints += mid[s]; lenPoints *= G;
-  const unitsPerDrop = () => lenPoints / TEXTURES[look.texture].capacity;
-  function fillOil(level) {
-    const cap = TEXTURES[look.texture].capacity;
-    for (let g = 0; g < G; g++) for (let s = 0; s < S; s++) sim.oil[g * S + s] = (level / cap) * mid[s];
-    oilState.supply = 0;
+  function fillOil(units) {
+    for (let g = 0; g < G; g++) for (let s = 0; s < S; s++) sim.oil[g * S + s] = units * mid[s];
+    brush.supply = 0;
   }
   function coverage() {
     let lengths = 0, nl = 0, roots = 0, nr = 0;
@@ -118,7 +92,7 @@ export function createHair(canvas, opts = {}) {
       const o = sim.oil[g * S + s];
       if (s / (S - 1) < 0.22) { roots += o; nr++; } else { lengths += o; nl++; }
     }
-    return { lengths: lengths / nl, roots: roots / nr, supply: oilState.supply / unitsPerDrop(), drops: oilState.drops };
+    return { lengths: lengths / nl, roots: roots / nr, brush: brush.supply };
   }
 
   // --- interaction
@@ -174,10 +148,10 @@ export function createHair(canvas, opts = {}) {
         if (mode === 'apply') {
           // Combing settles the strand (damps sideways motion), and deposits oil from the palms.
           prev[i] = lerp(prev[i], pos[i], 0.3 * w); prev[i + 2] = lerp(prev[i + 2], pos[i + 2], 0.3 * w);
-          if (oilState.supply > 0) {
-            const amt = Math.min(oilState.supply, 0.26 * w * Math.min(3, Math.hypot(st.dx, st.dy) / 0.015));
+          if (brush.supply > 0) {
+            const amt = Math.min(brush.supply, 0.26 * w * Math.min(3, Math.hypot(st.dx, st.dy) / 0.015));
             sim.oil[k] = Math.min(2.6, sim.oil[k] + amt);
-            oilState.supply -= amt;
+            brush.supply -= amt;
           }
         }
       }
@@ -311,22 +285,18 @@ export function createHair(canvas, opts = {}) {
   if (!manual) raf = requestAnimationFrame(tick);
 
   return {
-    set(next) { Object.assign(look, next); applyLook(); },
-    get look() { return { ...look }; },
+    setLook,
     setView(name) { const v = structuredClone(VIEWS[name] || VIEWS.portrait); camT.follow = !!v.follow; Object.assign(camT, v); },
     setFrame(fraction) { T.frame = clamp(fraction, 0.05, 1); },
     setMode(m) {
-      mode = m; canvas.dataset.mode = m; applyLook();
+      mode = m; canvas.dataset.mode = m;
       if (m === 'light') { lightT.x = -0.35; lightT.y = 0.15; }
-    },
-    compare(on) {
-      // Hold to see the hair without oil. Snaps rather than tweens, so the difference reads.
-      comparing = !!on; applyLook(); P.oilScale = T.oilScale;
     },
     setLight(x, y) { lightT.x = x; lightT.y = y; },
     fillOil, coverage,
-    clearOil() { sim.oil.fill(0); oilState.supply = 0; oilState.drops = 0; },
-    dispense(n = 1) { oilState.drops += n; oilState.supply += n * unitsPerDrop(); for (const cb of listeners.oil) cb(coverage()); },
+    lengthPoints: lenPoints,
+    clearOil() { sim.oil.fill(0); brush.supply = 0; },
+    addToBrush(units) { brush.supply += units; for (const cb of listeners.oil) cb(coverage()); },
     swish() { if (!reduced) swishT = 0; },
     // Manual clock: run the simulation forward in fixed 1/60 s steps, then draw one frame.
     advance(seconds) { const n = Math.round(seconds * 60); for (let i = 0; i < n; i++) update(1 / 60); },

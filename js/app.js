@@ -1,4 +1,6 @@
-import { createHair, webgl2Supported } from './hair/renderer.js';
+import { createHairEngine, webgl2Supported } from './engine/index.js';
+import { lookParams, TEXTURES } from './data/looks.js';
+import { createOilPractice } from './practice/oil.js';
 import {
   composeRitual, PRODUCTS, CONCERNS, KINDS, DROPS, WHERE_LABELS, WHEN_LABELS,
   SHADE_LABELS, PATTERN_LABELS, TEXTURE_LABELS, STATE_LABELS,
@@ -30,7 +32,7 @@ let hair;
 try {
   if (!webgl2Supported()) throw new Error('no webgl2');
   const q = new URLSearchParams(location.search);
-  hair = createHair(canvas, { tier: q.has('tier') ? Number(q.get('tier')) : undefined, maxFrames: Number(q.get('frames')) || 0 });
+  hair = createHairEngine(canvas, { tier: q.has('tier') ? Number(q.get('tier')) : undefined, maxFrames: Number(q.get('frames')) || 0 });
 } catch {
   app.classList.add('static');
   canvas.remove();
@@ -39,15 +41,25 @@ try {
   img.className = 'poster'; img.alt = ''; img.src = 'assets/poster.webp';
   $('#stage').prepend(img);
   const noop = () => {};
-  hair = { setFrame: noop, set: noop, setView: noop, setMode: noop, fillOil: noop, clearOil: noop, dispense: noop, swish: noop, autoApply: noop, compare: noop, on: () => noop, coverage: () => ({ lengths: 0, roots: 0, supply: 0, drops: 0 }) };
+  hair = { setFrame: noop, setLook: noop, setView: noop, setMode: noop, fillOil: noop, clearOil: noop, addToBrush: noop, swish: noop, autoApply: noop, on: () => noop, lengthPoints: 1, coverage: () => ({ lengths: 0, roots: 0, brush: 0 }) };
 }
-window.strandLab = { hair, state, get briefURL() { return briefURL(); }, get routineURL() { return routineURL(); } };
+const oil = createOilPractice(hair, { capacity: () => TEXTURES[state.texture].capacity });
+
+// The app describes hair (shade, pattern, goal, treated, day three, oil step, comparing).
+// lookParams() turns that into the engine's numeric look.
+const lookState = { shade: state.shade, pattern: state.pattern, texture: state.texture, concern: null, treated: false, age: 0, apply: false, comparing: false };
+function updateLook(patch = {}, instant) {
+  Object.assign(lookState, patch);
+  hair.setLook(lookParams(lookState), instant ? { instant } : undefined);
+}
+function setMode(m) { hair.setMode(m); updateLook({ apply: m === 'apply' }); }
+window.strandLab = { hair, oil, state, get briefURL() { return briefURL(); }, get routineURL() { return routineURL(); } };
 
 // The visible height of the hair area comes from CSS (--stage-h). The renderer frames the hair
 // inside it and eases between values, so the canvas never resizes when the screen changes.
 function syncFrame() {
   const v = parseFloat(getComputedStyle(app).getPropertyValue('--stage-h'));
-  hair.setFrame?.(Number.isFinite(v) ? Math.min(1, v / 100) : 1);
+  hair.setFrame(Number.isFinite(v) ? Math.min(1, v / 100) : 1);
 }
 matchMedia('(max-width: 860px)').addEventListener('change', syncFrame);
 
@@ -78,9 +90,9 @@ panel.addEventListener('change', (e) => {
   const { name, value } = e.target;
   if (!name || !(name in state)) return;
   state[name] = name === 'day' ? Number(value) : value;
-  if (name === 'day') { hair.set({ age: state.day }); advise(hair.coverage()); return; }
+  if (name === 'day') { updateLook({ age: state.day }); advise(oil.coverage()); return; }
   if (name === 'time' || name === 'heat') return;
-  hair.set(lookFromState());
+  updateLook(lookFromState());
   if (name === 'concern') $('#to-habits').disabled = false;
   if (name === 'pattern' || name === 'texture') hair.swish();
 });
@@ -113,23 +125,23 @@ function go(next, { push = true } = {}) {
 }
 
 const enter = {
-  accueil() { hair.setView('portrait'); hair.setMode('light'); },
-  shade() { hair.setView('portrait'); hair.setMode('light'); },
+  accueil() { hair.setView('portrait'); setMode('light'); },
+  shade() { hair.setView('portrait'); setMode('light'); },
   pattern() { hair.setView('portrait'); },
   texture() { hair.setView('lengths'); },
-  concern() { hair.setView('portrait'); hair.set({ treated: false, age: 0 }); },
+  concern() { hair.setView('portrait'); updateLook({ treated: false, age: 0 }); },
   habits() { hair.setView('portrait'); },
-  sent() { hair.setMode('light'); hair.setView('portrait'); renderSummary($('#brief')); },
+  sent() { setMode('light'); hair.setView('portrait'); renderSummary($('#brief')); },
   stylist() {
-    hair.setMode('light'); hair.setView('portrait'); hair.set({ ...lookFromState(), treated: false });
+    setMode('light'); hair.setView('portrait'); updateLook({ ...lookFromState(), treated: false });
     if (!state.routine.length) state.routine = composeRitual(state).map((s) => s.id);
     renderSummary($('#stylist-brief'), { forStylist: true });
     renderEditor();
   },
-  routine() { hair.setMode('light'); hair.setView('portrait'); hair.set({ treated: true }); renderRitual(); },
+  routine() { setMode('light'); hair.setView('portrait'); updateLook({ treated: true }); renderRitual(); },
   finish() {
     // The oil step starts from the untreated hair so the oil's effect is the visible change.
-    hair.setMode('apply'); hair.setView('lengths'); hair.set({ treated: false, age: state.day });
+    setMode('apply'); hair.setView('lengths'); updateLook({ treated: false, age: state.day });
     resetOil();
   },
 };
@@ -281,18 +293,18 @@ const dropBtn = $('#drop');
 let swished = false;
 function resetOil() {
   swished = false;
-  hair.clearOil();
+  oil.clear();
   $('#drops').textContent = '0';
   const rec = DROPS[state.texture];
   $('#rec').textContent = `${rec} ${rec === 1 ? 'drop' : 'drops'} recommended for ${TEXTURE_LABELS[state.texture].toLowerCase()} hair`;
   const toPct = (v) => Math.min(100, (v / 2) * 100);
   const ideal = $('#ideal'); ideal.style.left = `${toPct(0.6)}%`; ideal.style.width = `${toPct(1.2) - toPct(0.6)}%`;
-  advise(hair.coverage());
+  advise(oil.coverage());
 }
 function dispense() {
   // One press of the pump = one drop. Capped at four so the overdose is demonstrable but bounded.
-  if (hair.coverage().drops >= 4) return;
-  hair.dispense(1);
+  if (oil.coverage().drops >= 4) return;
+  oil.dispense(1);
   navigator.vibrate?.(10);
   dropBtn.dataset.dispensed = 'false'; void dropBtn.offsetWidth; dropBtn.dataset.dispensed = 'true';
 }
@@ -303,21 +315,22 @@ dropBtn.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key ===
 dropBtn.addEventListener('keyup', release);
 
 const cmp = $('#compare');
-const cmpOn = (e) => { e.preventDefault(); hair.compare?.(true); cmp.textContent = 'Showing without oil'; };
-const cmpOff = () => { hair.compare?.(false); cmp.textContent = 'Hold to see without oil'; };
+// Snaps rather than tweens, so the difference reads.
+const cmpOn = (e) => { e.preventDefault(); updateLook({ comparing: true }, ['oilScale']); cmp.textContent = 'Showing without oil'; };
+const cmpOff = () => { updateLook({ comparing: false }, ['oilScale']); cmp.textContent = 'Hold to see without oil'; };
 cmp.addEventListener('pointerdown', cmpOn);
 for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) cmp.addEventListener(ev, cmpOff);
 cmp.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) cmpOn(e); });
 cmp.addEventListener('keyup', cmpOff);
 $('#auto').addEventListener('click', () => {
-  const c = hair.coverage();
+  const c = oil.coverage();
   const want = DROPS[state.texture];
-  if (c.drops < want && c.supply < 0.2) for (let i = c.drops; i < want; i++) hair.dispense(1);
+  if (c.drops < want && c.supply < 0.2) for (let i = c.drops; i < want; i++) oil.dispense(1);
   hair.autoApply();
 });
 $('#reset').addEventListener('click', resetOil);
 
-hair.on('oil', advise);
+oil.on(advise);
 function advise(c) {
   $('#drops').textContent = String(c.drops);
   const pct = (v) => `${Math.min(100, (v / 2) * 100)}%`;
@@ -361,7 +374,7 @@ $('#again').addEventListener('click', () => {
   $$('input[name="concern"]').forEach((i) => { i.checked = false; });
   for (const id of ['note', 'current', 'stylist-name', 'stylist-note']) $(`#${id}`).value = '';
   $('#to-habits').disabled = true;
-  hair.set({ ...lookFromState(), treated: false, age: 0 }); hair.clearOil();
+  updateLook({ ...lookFromState(), treated: false, age: 0 }); oil.clear();
   go('shade');
 });
 
@@ -391,7 +404,7 @@ function boot() {
   }
   $('#note').value = state.note; $('#current').value = state.current;
   if (state.concern) $('#to-habits').disabled = false;
-  hair.set(lookFromState());
+  updateLook(lookFromState());
   syncFrame();
   history.replaceState({ scene: 'accueil' }, '', location.pathname + location.search);
   if (view === 'brief' && state.concern) go('stylist');

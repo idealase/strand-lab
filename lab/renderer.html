@@ -27,37 +27,42 @@
   <output id="stats">…</output>
 </form>
 <script type="module">
-  import { createHair } from '../js/hair/renderer.js';
+  import { createHairEngine } from '../js/engine/index.js';
+  import { lookParams, TEXTURES } from '../js/data/looks.js';
+  import { createOilPractice } from '../js/practice/oil.js';
   const q = new URLSearchParams(location.search);
-  const hair = createHair(document.getElementById('hair'), { preserve: q.has('preserve'), tier: q.has('tier') ? Number(q.get('tier')) : undefined, maxFrames: Number(q.get('frames')) || 0, clock: q.get('clock') === 'manual' ? 'manual' : 'real' });
-  window.hair = hair;
+  const hair = createHairEngine(document.getElementById('hair'), { preserve: q.has('preserve'), tier: q.has('tier') ? Number(q.get('tier')) : undefined, maxFrames: Number(q.get('frames')) || 0, clock: q.get('clock') === 'manual' ? 'manual' : 'real' });
   const f = document.getElementById('bench');
+  const look = { shade: 'brunette', pattern: 'wavy', texture: 'medium', concern: null, treated: false, age: 0, apply: false, comparing: false };
+  const oil = createOilPractice(hair, { capacity: () => TEXTURES[look.texture].capacity });
+  window.hair = hair; window.oil = oil;
   for (const k of ['shade', 'pattern', 'texture', 'view', 'mode']) if (q.get(k)) f[k].value = q.get(k);
   const sync = () => {
-    hair.set({ shade: f.shade.value, pattern: f.pattern.value, texture: f.texture.value });
+    Object.assign(look, { shade: f.shade.value, pattern: f.pattern.value, texture: f.texture.value, apply: f.mode.value === 'apply' });
+    hair.setLook(lookParams(look));
     hair.setMode(f.mode.value); hair.setView(f.view.value);
   };
   f.addEventListener('submit', (e) => { e.preventDefault(); sync(); });
-  f.addEventListener('change', (e) => { sync(); if (e.target.name === 'oil') hair.fillOil(Number(f.oil.value)); });
-  document.getElementById('drop').addEventListener('click', () => hair.dispense(1));
+  f.addEventListener('change', (e) => { sync(); if (e.target.name === 'oil') oil.fill(Number(f.oil.value)); });
+  document.getElementById('drop').addEventListener('click', () => oil.dispense(1));
   document.getElementById('swish').addEventListener('click', () => hair.swish());
   sync();
-  if (q.get('oil')) { f.oil.value = q.get('oil'); hair.fillOil(Number(q.get('oil'))); }
-  if (q.has('snap')) hair.snap();
+  if (q.get('oil')) { f.oil.value = q.get('oil'); oil.fill(Number(q.get('oil'))); }
   if (q.has('hideui')) f.style.display = 'none';
-  if (q.get('concern')) hair.set({ concern: q.get('concern') });
+  if (q.get('concern')) { look.concern = q.get('concern'); hair.setLook(lookParams(look)); }
   if (q.get('clock') === 'manual') {
     // Deterministic still: jump to the targets, run a fixed amount of simulated time, draw once.
     hair.snap(); hair.advance(Number(q.get('t') || 3)); hair.render();
     document.body.dataset.ready = 'true';
+  } else {
+    const stats = document.getElementById('stats');
+    let n = 0, t0 = performance.now();
+    (function fps() {
+      n++; const t = performance.now();
+      if (t - t0 > 1000) { const c = oil.coverage(); stats.value = `${Math.round(n * 1000 / (t - t0))} fps · ${hair.stats().outerN} strands · oil ${c.lengths.toFixed(2)}/${c.roots.toFixed(2)}`; n = 0; t0 = t; }
+      requestAnimationFrame(fps);
+    })();
   }
-  const stats = document.getElementById('stats');
-  let n = 0, t0 = performance.now();
-  (function fps() {
-    n++; const t = performance.now();
-    if (t - t0 > 1000) { const c = hair.coverage(); stats.value = `${Math.round(n * 1000 / (t - t0))} fps · ${hair.stats().outerN} strands · oil ${c.lengths.toFixed(2)}/${c.roots.toFixed(2)}`; n = 0; t0 = t; }
-    requestAnimationFrame(fps);
-  })();
 </script>
 </body>
 </html>

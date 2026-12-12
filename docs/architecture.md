@@ -10,13 +10,20 @@ Strand Lab is a static site with no build step and no server. The browser loads 
 index.html          every screen, as static markup
 css/tokens.css      design tokens (colour, type, space, motion)
 css/app.css         layout and components
-js/app.js           screen flow, state, links, routine builder, oil step
+js/app.js           screen flow, state, links, routine builder
 js/content.js       products, goals, labels, stylist starting template
-js/hair/renderer.js WebGL2 setup, look parameters, camera, interaction, draw loop
-js/hair/sim.js      guide-strand physics and oil storage
-js/hair/shaders.js  vertex and fragment shaders for the strands
-js/hair/math.js     vector and matrix helpers, seeded random numbers
+js/data/looks.js    shade, pattern and thickness presets, and lookParams()
+js/practice/oil.js  the oil step: drops in the palm, converted to engine units
+js/engine/
+  index.js          public API of the hair engine, its version and JSDoc types
+  hair-engine.js    WebGL2 setup, look tweening, camera, interaction, draw loop
+  sim/strands.js    guide-strand physics and oil storage
+  render/shaders.js vertex and fragment shaders for the strands
+  math.js           vector and matrix helpers, seeded random numbers
+  CHANGELOG.md      engine versions
 ```
+
+Imports go one way. `app.js` uses `data`, `practice` and the engine. `practice` uses the engine. The engine imports nothing from outside `js/engine/`, and everything else imports it only through `js/engine/index.js`. ESLint enforces both rules (`no-restricted-imports` in `eslint.config.js`). This keeps the engine reusable when the screens are redesigned.
 
 ## Screens and flow
 
@@ -60,22 +67,24 @@ Two limits come from this design. Anything written in a note is visible to whoev
 
 The test and debugging parameters `tier` (renderer quality, 0 to 2) and `frames` (stop rendering after this many frames) can be added to any link.
 
-## Hair renderer
+## Hair engine
 
-The renderer draws a head of hair from behind, in real time, with WebGL2. `createHair(canvas, options)` returns a controller.
+The hair engine draws a head of hair from behind, in real time, with WebGL2. It knows about hair and oil, not about products, screens, goals or the client's answers. `createHairEngine(canvas, options)` from `js/engine/index.js` returns a controller. The API and the rendered look are versioned together as `ENGINE_VERSION` (now 1.0.0), with changes recorded in `js/engine/CHANGELOG.md`.
 
 ### Simulation
 
-`js/hair/sim.js` simulates 112 guide strands (16 around the head by 7 from crown to nape), each a chain of 24 points. Each frame runs Verlet integration with gravity and gentle wind, then seven passes of constraints:
+`js/engine/sim/strands.js` simulates 112 guide strands (16 around the head by 7 from crown to nape), each a chain of 24 points. Each frame runs Verlet integration with gravity and gentle wind, then seven passes of constraints:
 
 - the root point is pinned to the scalp and the second point sets the root angle, which controls volume
 - neighbouring points keep their segment length
 - points two apart resist bending, more strongly near the root
 - points are pushed out of an ellipsoid head and a neck and shoulder shape
 
-The simulation also stores oil per guide point and spreads it slowly to neighbouring points and along the strand, as combing would.
+The simulation also stores oil per guide point and spreads it slowly to neighbouring points and along the strand, as combing would. Spreading conserves the total amount of oil.
 
 After each step it computes a tangent and an outward normal for every guide point and packs positions, oil, tangents and normals into three floating-point textures.
+
+One step takes about 0.85 ms in Node on a two-core machine. It took 2.7 ms until version 1.0.0 replaced `Math.hypot` with `Math.sqrt` of the sum of squares, which V8 runs about three times faster and which gave bit-identical positions over 840 steps.
 
 ### Drawing
 
@@ -87,18 +96,23 @@ The fragment shader uses Kajiya-Kay hair shading with two shifted specular highl
 
 ### Look parameters
 
-`set({ shade, pattern, texture, concern, treated, age })` sets target values that the renderer moves towards over about a second, so changing "straight" to "curly" shows the hair curling.
+The engine takes only numeric look parameters, listed with their meaning in the `HairLook` type in `js/engine/index.js`: colour, curl, wave, frizz, length, volume, strand width, highlight strength and a few more. `setLook(params)` moves each one towards its new value over about a second, so changing "straight" to "curly" shows the hair curling. Parameters named in `{ instant: [...] }` change at once. Unknown names throw an error, so a typo cannot fail silently.
 
-- `shade`, `pattern` and `texture` choose colour, curl, frizz, length, volume and strand width from the tables at the top of `renderer.js`.
+The words the app uses live in `js/data/looks.js`. `lookParams(description)` turns a hair description into engine parameters:
+
+- `shade`, `pattern` and `texture` choose colour, curl, frizz, length, volume and strand width from the `SHADES`, `PATTERNS` and `TEXTURES` tables.
 - `concern` gives a believable "before": dull, frizzy, flat or with more flyaways.
 - `treated` removes most of that effect, to show the hair after the stylist's routine.
 - `age` (0 or 1) shows day three, with less shine and some frizz returning.
+- `apply` shows unoiled hair matte during the oil step, and `comparing` hides the oil while the client holds the compare button.
 
 ### Oil model
 
-Oil is measured in units per guide point. About 1.0 reads as well oiled and above about 1.3 as heavy. Each drop adds enough oil to bring the lengths of fine hair to about 1.0. Medium and thick hair have more surface (capacity 1.7 and 2.2), so the same drop spreads thinner.
+Oil is measured in engine units per guide point. About 1.0 reads as well oiled and above about 1.3 as heavy. The engine has a brush: `addToBrush(units)` loads it, and strokes in apply mode deposit from it onto the points they pass. `lengthPoints` is the number of units needed to bring every point on the lengths to 1.0.
 
-Strokes in apply mode deposit oil from the client's palm supply onto the points they pass. Oil then:
+Drops belong to the practice layer. `createOilPractice(engine, { capacity })` in `js/practice/oil.js` converts drops to units. One drop brings the lengths of fine hair to about 1.0. Medium and thick hair have more surface (capacity 1.7 and 2.2 in `TEXTURES`), so the same drop spreads thinner.
+
+Oil on the hair:
 
 - reduces frizz and flyaways and clumps strands together
 - makes the highlight brighter and slightly sharper
@@ -107,27 +121,29 @@ Strokes in apply mode deposit oil from the client's palm supply onto the points 
 
 Beyond the hair's capacity, the highlight turns broad and dull and the strands go stringy, which reads as greasy.
 
-In apply mode the unoiled hair is shown matte and the light drifts across the lengths, so the gain in shine is easy to see. `compare(true)` shows the hair without oil while held.
+In apply mode the light drifts across the lengths, so the gain in shine is easy to see.
 
-### Controller methods
+### Engine methods
 
 | Method | Purpose |
 | --- | --- |
-| `set(look)` | Change the look parameters above |
+| `setLook(params, { instant })` | Change look parameters |
 | `setView('portrait' or 'lengths')` | Whole head or a closer view of the lengths |
-| `setMode('light' or 'apply')` | Pointer moves the light, or strokes apply oil |
-| `dispense(n)`, `clearOil()`, `fillOil(level)` | Add drops to the palm, reset, or fill the lengths directly (tests and stills) |
+| `setMode('light' or 'apply')` | Pointer moves the light, or strokes apply oil from the brush |
+| `addToBrush(units)`, `clearOil()`, `fillOil(units)` | Load the brush, reset, or fill the lengths directly (tests and stills) |
+| `lengthPoints` | Units needed for 1.0 on every point of the lengths |
 | `autoApply()` | Queue stylist-style strokes ("Do it for me") |
-| `compare(on)` | Show the hair without oil |
-| `coverage()` | Average oil on lengths and roots, palm supply and drops |
+| `coverage()` | Average oil on lengths and roots, and oil left on the brush |
 | `on('oil', callback)` | Notified as oil is applied |
 | `setFrame(fraction)` | Frame the hair inside the top part of the canvas (see below) |
-| `advance(seconds)`, `render()` | Manual clock: run the simulation forward, draw one frame |
+| `advance(seconds)`, `render()`, `time` | Manual clock: run the simulation forward, draw one frame, simulated seconds |
 | `swish()`, `pause()`, `resume()`, `snap()`, `stats()`, `destroy()` | Motion, loop control, jump to targets, strand counts, cleanup |
+
+The oil practice adds `dispense(drops)`, `clear()`, `fill(drops)`, `coverage()` (which adds drops used and drops left in the palm) and `on(callback)`.
 
 Options: `tier`, `maxFrames`, `preserve` (keep the drawing buffer for screenshots), `reducedMotion` and `clock`.
 
-With `clock: 'manual'` the renderer never runs on its own. `advance(seconds)` moves the simulation forward in fixed steps of 1/60 second and `render()` draws one frame. All animation (wind, frizz, the light drift in the oil step) reads this simulated time, never the wall clock, so the same seed, inputs and time produce identical pixels.
+With `clock: 'manual'` the engine never runs on its own. `advance(seconds)` moves the simulation forward in fixed steps of 1/60 second and `render()` draws one frame. All animation (wind, frizz, the light drift in the oil step) reads this simulated time, never the wall clock, so the same seed, inputs and time produce identical pixels.
 
 If WebGL2 is not available, `js/app.js` shows `assets/poster.webp` instead and the rest of the app still works.
 
@@ -170,6 +186,10 @@ Playwright runs on desktop Chromium, a Pixel 7 profile and an iPhone 14 profile 
 | `tests/renderer.spec.js` | The lab page renders visible hair |
 | `tests/cache.spec.js` | Every stylesheet and module is requested by its content hash |
 | `tests/golden.spec.js` | Ten renderer scenes (patterns, shades, oil levels, a goal) match committed golden images |
+| `tests/unit/strands.test.mjs` | Physics in Node: identical results for identical input, segment lengths held, no point inside the head, roots pinned, motion settling without wind, oil conserved while it spreads, and step time under 2 ms |
+| `tests/unit/looks.test.mjs` | `lookParams()` gives valid engine parameters for every shade, pattern and thickness |
+
+`npm run test:unit` runs the Node tests and `npm run types` checks the JSDoc types in `js/engine`, `js/data` and `js/practice` with TypeScript (`jsconfig.json`). Neither changes what ships.
 
 Page tests use `?tier=0&frames=N` so software WebGL does not starve the page, and run axe with reduced motion so it never measures text mid-fade.
 
@@ -179,14 +199,14 @@ Golden images are rendered on the lab page with `?clock=manual&t=3`. Baselines a
 
 GitHub Actions (`.github/workflows/ci.yml`) runs on every pull request and every push to `main`:
 
-1. ESLint, html-validate, the asset hash check and the payload budget (HTML, JS and CSS under 250 KB, excluding fonts and images)
+1. ESLint (including the engine import rules), html-validate, the asset hash check, the type check, the Node unit tests and the payload budget (HTML, JS and CSS under 250 KB, excluding fonts and images)
 2. Playwright and axe, with the HTML report uploaded as an artifact
 
 `main` is served by GitHub Pages from the repository root. The site is reached at https://www.sandford.systems/strand-lab/ (the `idealase.github.io` address redirects there).
 
 ## Planned changes
 
-The engine is due to move into `js/engine/` behind a versioned API, with generic substance channels, a visible scalp and deterministic tests. See [plans/practice-steps.md](plans/practice-steps.md).
+Phase 0 of [plans/practice-steps.md](plans/practice-steps.md) is done: the engine sits behind a versioned API with types, import rules and tests. Next come generic substance channels in place of oil alone, then a visible scalp, so that more products can have practice steps.
 
 ## Known limits
 

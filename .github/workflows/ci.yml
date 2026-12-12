@@ -18,6 +18,8 @@ jobs:
       - run: npm run lint
       - run: npm run validate
       - run: npm run stamp:check
+      - run: npm run types
+      - run: npm run test:unit
       - run: npm run budget
   e2e:
     name: E2E + accessibility

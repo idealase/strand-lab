@@ -86,6 +86,14 @@ Context: Brodie saw the hair stutter when moving between screens on his phone. M
 
 Decision: keep the canvas at full screen height on phones and pass the visible fraction to the renderer, which eases its framing. Verified: the canvas buffer keeps one size across every screen change.
 
+## 14. The hair engine behind a versioned API (12 December 2026)
+
+Context: the plan for practice steps needs the hair to survive redesigns and new products without regressions. The engine mixed hair with app ideas such as the client's goal and drops in the palm.
+
+Decision: move the engine to `js/engine/` with one public file, `index.js`, version 1.0.0. Presets and app ideas moved to `js/data/looks.js` and `js/practice/oil.js`. ESLint stops imports across the boundary. TypeScript checks the JSDoc types, and Node tests cover the physics. All ten golden scenes were byte-identical before and after.
+
+Also decided: replace `Math.hypot` with `Math.sqrt` of the sum of squares in the physics. A step fell from 2.7 ms to 0.85 ms with bit-identical positions and golden images. The plan had assumed the step already took under 1 ms.
+
 ## Open questions
 
 - The visual identity: typefaces, palette and the treatment of the hair stage. Owner: Emma.

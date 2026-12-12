@@ -8,9 +8,11 @@
     "validate": "html-validate .",
     "budget": "node scripts/budget.mjs",
     "test": "playwright test",
-    "check": "npm run lint && npm run validate && npm run stamp:check && npm run budget && npm test",
+    "check": "npm run lint && npm run types && npm run validate && npm run stamp:check && npm run budget && npm run test:unit && npm test",
     "stamp": "node scripts/stamp.mjs",
-    "stamp:check": "node scripts/stamp.mjs --check"
+    "stamp:check": "node scripts/stamp.mjs --check",
+    "test:unit": "node --test tests/unit/*.test.mjs",
+    "types": "tsc -p jsconfig.json"
   },
   "repository": {
     "type": "git",
@@ -26,7 +28,8 @@
     "@playwright/test": "^1.66.0",
     "eslint": "^10.17.0",
     "globals": "^17.15.0",
-    "html-validate": "^11.28.0"
+    "html-validate": "^11.28.0",
+    "typescript": "^5.9.3"
   },
   "private": true,
   "type": "module"
