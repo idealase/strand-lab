@@ -121,6 +121,8 @@ In apply mode the unoiled hair is shown matte and the light drifts across the le
 | `compare(on)` | Show the hair without oil |
 | `coverage()` | Average oil on lengths and roots, palm supply and drops |
 | `on('oil', callback)` | Notified as oil is applied |
+| `setFrame(fraction)` | Frame the hair inside the top part of the canvas (see below) |
+| `advance(seconds)`, `render()` | Manual clock: run the simulation forward, draw one frame |
 | `swish()`, `pause()`, `resume()`, `snap()`, `stats()`, `destroy()` | Motion, loop control, jump to targets, strand counts, cleanup |
 
 Options: `tier`, `maxFrames`, `preserve` (keep the drawing buffer for screenshots), `reducedMotion` and `clock`.
@@ -145,6 +147,12 @@ GitHub Pages lets browsers cache files for 10 minutes. Without precautions, a br
 `scripts/stamp.mjs` prevents it. It adds a content hash to each stylesheet and to `app.js` in `index.html` (for example `app.css?v=1a2b3c4d5e`), and writes an import map that sends each imported module, such as `content.js` and the renderer files, to its hashed URL. A browser therefore always loads one matching set of files. At worst, the cached HTML shows the previous version as a whole for a few minutes.
 
 Run `npm run stamp` after changing any CSS or JS. CI runs `npm run stamp:check` and fails if the hashes are out of date, and `tests/cache.spec.js` checks that every stylesheet and module request carries a hash.
+
+## Hair area framing on phones
+
+On phones the hair sits above a bottom sheet whose height changes between screens. The canvas does not follow that height. It stays the full height of the screen behind the sheet, and the CSS variable `--stage-h` on `.app` says how much of it is visible for the current screen. `js/app.js` reads that value on every screen change and passes it to `hair.setFrame(fraction)`. The renderer eases towards the new fraction and shifts its projection so the hair is framed inside the visible part. Pointer positions are mapped into the same region.
+
+This replaced an earlier layout where the canvas itself changed height, which made the hair squash and then jump each time the screen changed. On desktop `--stage-h` is the full height and the fraction is 1.
 
 ## Styling
 

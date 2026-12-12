@@ -15,7 +15,9 @@ a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 0.2em
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 
 /* ---------- layout: stage (hair) + panel ---------- */
-.app { position: fixed; inset: 0; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(400px, 1fr); }
+/* --stage-h is the visible height of the hair area. js/app.js passes it to the renderer as its
+   framing, so the canvas itself never resizes between screens. */
+.app { position: fixed; inset: 0; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(400px, 1fr); --stage-h: 100svh; }
 .stage {
   position: relative; overflow: hidden; isolation: isolate;
   background: radial-gradient(120% 90% at 45% 30%, #f1f0ee 0%, #dedbd7 60%, #c9c5c0 100%);
@@ -248,11 +250,14 @@ legend { padding: 0; }
 /* ---------- mobile: hair above, sheet below ---------- */
 @media (max-width: 860px) {
   .app { grid-template-columns: 1fr; grid-template-rows: 1fr; }
-  .stage { position: absolute; inset: 0 0 auto; height: 58svh; }
+  .app { --stage-h: 58svh; }
+  .app[data-scene="routine"], .app[data-scene="sent"], .app[data-scene="stylist"], .app[data-scene="habits"] { --stage-h: 44svh; }
+  .app[data-scene="finish"] { --stage-h: 54svh; }
+  .stage { position: absolute; inset: 0 0 auto; height: 100svh; }
   .bar { padding: var(--space-4) var(--space-5); }
   .wordmark { font-size: 1.15rem; }
   .progress { gap: 10px; font-size: 0.85rem; }
-  .hint { bottom: calc(var(--space-6) + 4px); }
+  .hint { bottom: calc(100svh - var(--stage-h) + var(--space-6) + 4px); transition: opacity var(--dur-slow) var(--ease-out), transform var(--dur-slow) var(--ease-out), bottom var(--dur-scene) var(--ease-out); }
   .panel {
     position: absolute; left: 0; right: 0; bottom: 0; height: calc(42svh + var(--space-6));
     border-left: 0; border-radius: var(--radius-l) var(--radius-l) 0 0; box-shadow: var(--shadow-sheet); z-index: 4;
@@ -260,9 +265,7 @@ legend { padding: 0; }
   }
   .panel::before { content: ""; position: sticky; top: 0; display: block; width: 36px; height: 4px; margin: 10px auto -4px; border-radius: 2px; background: var(--color-line-strong); flex: none; z-index: 1; }
   .app[data-scene="routine"] .panel, .app[data-scene="sent"] .panel { height: calc(60svh); }
-  .app[data-scene="routine"] .stage, .app[data-scene="sent"] .stage { height: 44svh; }
   .app[data-scene="accueil"] .panel { height: calc(40svh + var(--space-6)); }
-  .stage { transition: height var(--dur-scene) var(--ease-out); }
   .scene { justify-content: flex-start; padding: var(--space-5) var(--space-5) 0; }
   .scene .actions { position: sticky; bottom: 0; margin: auto calc(-1 * var(--space-5)) 0; padding: var(--space-4) var(--space-5) max(var(--space-4), env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--color-paper) 28%); }
   .scene .actions .btn-primary { flex: 1; }
@@ -277,7 +280,6 @@ legend { padding: 0; }
   .pump { width: 56px; height: 98px; }
   .app[data-scene="finish"] .instructions { display: none; }
   .app[data-scene="finish"] .panel { height: 50svh; }
-  .app[data-scene="finish"] .stage { height: 54svh; }
   .advice { min-height: 3.1em; margin-bottom: var(--space-3); }
   .gauge { gap: var(--space-2); }
   .days { margin-top: var(--space-2); }
@@ -316,7 +318,6 @@ fieldset.spaced { margin-top: var(--space-5); }
 .app[data-scene="sent"] .progress, .app[data-scene="stylist"] .progress, .app[data-scene="routine"] .progress, .app[data-scene="finish"] .progress { opacity: 0; }
 @media (max-width: 860px) {
   .app[data-scene="sent"] .panel, .app[data-scene="stylist"] .panel, .app[data-scene="habits"] .panel { height: 60svh; }
-  .app[data-scene="sent"] .stage, .app[data-scene="stylist"] .stage, .app[data-scene="habits"] .stage { height: 44svh; }
 }
 .next-steps { margin: 0; padding-left: 1.3em; display: grid; gap: var(--space-2); color: var(--color-ink-soft); }
 .next-steps li { padding-left: var(--space-1); }
