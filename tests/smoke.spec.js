@@ -14,7 +14,10 @@ test.describe('smoke', () => {
   });
 
   test('has no serious accessibility violations', async ({ page }) => {
+    // Reduced motion so axe never measures text mid-fade (flaky contrast on CI).
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/?tier=0&frames=20');
+    await page.waitForTimeout(300);
     const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
     const bad = violations.filter((v) => ['serious', 'critical'].includes(v.impact));
     expect(bad.map((v) => `${v.id}: ${v.help}`)).toEqual([]);

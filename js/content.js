@@ -19,8 +19,8 @@ export const KINDS = {
   bain:   { fr: 'Bain', en: 'Cleanse' },
   soin:   { fr: 'Soin', en: 'Condition' },
   masque: { fr: 'Masque', en: 'Weekly mask' },
-  serum:  { fr: 'Sérum', en: 'Treat' },
-  apprêt: { fr: 'Apprêt', en: 'Prime & protect' },
+  serum:  { fr: 'Sérum', en: 'Treatment' },
+  apprêt: { fr: 'Apprêt', en: 'Protect' },
   huile:  { fr: 'Huile', en: 'Finish' },
 };
 
@@ -68,12 +68,12 @@ export const PRODUCTS = {
 };
 
 export const CONCERNS = {
-  shine:   { label: 'Shine', line: 'It looks dull and doesn’t catch the light', for: 'for shine' },
-  frizz:   { label: 'Frizz', line: 'It puffs up and won’t lie smooth', for: 'for smoothness' },
-  dryness: { label: 'Dryness', line: 'It feels rough, with thirsty ends', for: 'for softness' },
-  damage:  { label: 'Damage', line: 'Colour or heat have left it weak', for: 'for strength' },
-  fall:    { label: 'Hair fall', line: 'More strands in the brush than you’d like', for: 'for breakage' },
-  body:    { label: 'Body', line: 'It feels fine, flat or thinning', for: 'for body' },
+  shine:   { label: 'Shine', line: 'Hair looks dull', for: 'for shine' },
+  frizz:   { label: 'Frizz', line: 'Hair puffs up and won’t lie flat', for: 'for smoothness' },
+  dryness: { label: 'Dryness', line: 'Hair feels rough, especially the ends', for: 'for softness' },
+  damage:  { label: 'Damage', line: 'Colouring or heat styling has weakened it', for: 'for strength' },
+  fall:    { label: 'Hair fall', line: 'More hair than usual in the brush, from breakage', for: 'for breakage' },
+  body:    { label: 'Volume', line: 'Hair feels flat or thin', for: 'for volume' },
 };
 
 export const SHADE_LABELS = { noir: 'Noir', brunette: 'Brunette', copper: 'Copper', blonde: 'Blonde', silver: 'Silver' };
@@ -108,26 +108,26 @@ export function composeRitual({ pattern, texture, state, concern, shade }) {
     if (textured) { bain = 'curlShampoo'; soin = pattern === 'coily' ? 'curlCond' : 'curlMask'; }
   }
   const why = {
-    shine: 'Sets up the glaze: smooth cuticles reflect more light.',
-    frizz: 'A smoothing base so the finish has less to tame.',
-    dryness: 'Cleanses without stripping what dry hair needs.',
-    damage: 'A gentler, reconstructing cleanse for weakened fibres.',
-    fall: 'Starts the Genesis system; its breakage claim is for shampoo, mask and serum together.',
-    body: 'Lifts at the root without weighing fine hair down.',
+    shine: 'Smooths the hair surface so it reflects more light.',
+    frizz: 'Smooths the hair before styling.',
+    dryness: 'Made for dry hair.',
+    damage: 'Made for weak and damaged hair.',
+    fall: 'Part of the Genesis range. Its breakage claim was tested on the shampoo, mask and serum used together.',
+    body: 'Made for thin or thinning hair.',
   }[concern];
-  add(bain, textured && !scalpLed ? 'Curl-friendly cleanse that keeps definition.' : state !== 'natural' && !scalpLed ? `Made for ${state} hair, so the result lasts between visits.` : why);
-  if (state === 'coloured' && concern === 'shine') add('chromaAcid', 'A gloss treatment between shampoo and conditioner, for colour that shines.');
-  add(soin, 'Mid-lengths and ends only: the scalp doesn’t need it.');
-  if (concern === 'dryness') add(thick ? 'nutritiveMaskRiche' : 'nutritiveMask', 'Once or twice a week, in place of conditioner.');
-  if (concern === 'fall') add('genesisSerum', 'The daily scalp step. Six weeks is the commitment.');
-  if (concern === 'dryness' && !textured) add('nutritiveNight', 'Works while you sleep; nothing to rinse.');
+  add(bain, textured && !scalpLed ? 'Made for curly hair.' : state !== 'natural' && !scalpLed ? `Made for ${state} hair.` : why);
+  if (state === 'coloured' && concern === 'shine') add('chromaAcid', 'A shine treatment for coloured hair, used between shampoo and conditioner.');
+  add(soin, 'Apply to the mid-lengths and ends, not the scalp.');
+  if (concern === 'dryness') add(thick ? 'nutritiveMaskRiche' : 'nutritiveMask', 'Use once or twice a week instead of conditioner.');
+  if (concern === 'fall') add('genesisSerum', 'A daily scalp treatment, used for six weeks.');
+  if (concern === 'dryness' && !textured) add('nutritiveNight', 'Applied in the evening and left in overnight.');
 
   // Prime & protect.
-  if (textured) add('curlCreme', 'Defines curls and protects from heat.');
-  else if (concern === 'damage') add('resistancePrimer', 'Heat is the enemy of weak hair; protect before every blow-dry.');
-  else if (concern === 'shine' || concern === 'frizz') add('glossSpray', 'Seals out humidity before the dryer.');
+  if (textured) add('curlCreme', 'Defines curls and protects against heat.');
+  else if (concern === 'damage') add('resistancePrimer', 'Protects damaged hair before blow-drying.');
+  else if (concern === 'shine' || concern === 'frizz') add('glossSpray', 'Protects against heat and humidity before blow-drying.');
 
-  add('elixir', 'The last touch. Less than you think, and never at the roots.');
+  add('elixir', 'One or two drops on the mid-lengths and ends. Keep it away from the roots.');
   return steps;
 }
 

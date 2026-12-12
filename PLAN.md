@@ -112,3 +112,15 @@ Ranges in scope v1: Elixir Ultime, Nutritive, Résistance, Discipline, Genesis, 
 1. Push rights → Claude merges PRs on green CI.
 2. Pitch? → No. Gift/POC for Emma.
 3. References → None yet; Emma uses Figma.
+
+## 10. Removing AI-design tells (Sat 12 Dec, PR "Remove AI-design tells")
+
+Brodie flagged the first build as reading like AI output. Checked against Impeccable's catalogue of AI design tells and Wikipedia's "Signs of AI writing", then removed:
+
+- Uppercase kicker labels above every heading, and roman-numeral section markers
+- Italic words inside headlines; italic serif used for body copy (advice, reasons, profile)
+- French step names and poetic headlines ("Your hair, in its best light"); headings now say what the screen asks
+- Arrows on every button; em dashes and semicolons in copy; aphoristic one-liners in the routine reasons
+- Cream/beige surfaces (panel is white, hair stage is a neutral studio grey); hairline border plus wide shadow and inner gold rule on the summary card; 28 px card radii
+
+Left for Emma: the overall visual identity (typefaces, palette, the hair stage treatment). These removals clear the defaults; they don't choose a brand.

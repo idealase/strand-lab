@@ -83,7 +83,7 @@ function go(next, { push = true } = {}) {
     if (i === p) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
     li.dataset.state = p !== undefined && i < p ? 'done' : '';
   });
-  setHint(next === 'accueil' || next === 'shade' ? (lightLearned ? '' : 'Move your finger through the light') : next === 'finish' ? 'Stroke down through the lengths' : '');
+  setHint(next === 'accueil' || next === 'shade' ? (lightLearned ? '' : 'Move your finger over the hair to move the light') : next === 'finish' ? 'Drag down through the lengths' : '');
   enter[next]?.(prev);
   const h = $(`.scene[data-scene="${next}"] h1, .scene[data-scene="${next}"] h2`);
   h?.focus({ preventScroll: true });
@@ -116,7 +116,7 @@ window.addEventListener('popstate', (e) => go(e.state?.scene || 'accueil', { pus
 function profileLine() {
   const bits = [SHADE_LABELS[state.shade], PATTERN_LABELS[state.pattern].toLowerCase(), TEXTURE_LABELS[state.texture].toLowerCase()];
   if (state.state !== 'natural') bits.push(STATE_LABELS[state.state].toLowerCase());
-  return `${bits.join(' · ')} — ${state.concern ? CONCERNS[state.concern].for : ''}`;
+  return `${bits.join(', ')}. Goal: ${state.concern ? CONCERNS[state.concern].label.toLowerCase() : ''}.`;
 }
 
 function zoneSVG(where) {
@@ -148,7 +148,7 @@ function renderRitual() {
     ].filter(Boolean).map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
     li.innerHTML = `
       <div class="step-top">
-        <p class="step-kind"><span class="num">${toRoman(i + 1)}.</span>${k.fr} <span class="en">· ${k.en}</span></p>
+        <p class="step-kind"><span class="num">Step ${i + 1}</span> · ${k.en}</p>
         ${zoneSVG(s.where)}
       </div>
       <h3><a href="${s.url}" target="_blank" rel="noopener">${s.name}</a></h3>
@@ -173,7 +173,7 @@ function renderRitual() {
   [...list.children].forEach((c) => io.observe(c));
   if (dots.firstChild) dots.firstChild.dataset.on = 'true';
   current = 0; $('#prev').disabled = true; $('#next').disabled = steps.length < 2;
-  live.textContent = `Your rituel has ${steps.length} steps.`;
+  live.textContent = `Your routine has ${steps.length} steps.`;
 }
 
 let current = 0;
@@ -184,7 +184,6 @@ const scrollToStep = (d) => {
 };
 $('#prev').addEventListener('click', () => scrollToStep(-1));
 $('#next').addEventListener('click', () => scrollToStep(1));
-const toRoman = (n) => ['', 'i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii'][n] || String(n);
 
 // ---------- finish: dispense and work the oil through ----------
 const dropBtn = $('#drop');
@@ -193,7 +192,7 @@ function resetOil() {
   hair.clearOil();
   $('#drops').textContent = '0';
   const rec = DROPS[state.texture];
-  $('#rec').textContent = `${rec} ${rec === 1 ? 'drop' : 'drops'} suits ${TEXTURE_LABELS[state.texture].toLowerCase()} hair`;
+  $('#rec').textContent = `${rec} ${rec === 1 ? 'drop' : 'drops'} recommended for ${TEXTURE_LABELS[state.texture].toLowerCase()} hair`;
   // Ideal band on the lengths gauge: 0.6–1.2 units of oil.
   const toPct = (v) => Math.min(100, (v / 2) * 100);
   const ideal = $('#ideal'); ideal.style.left = `${toPct(0.6)}%`; ideal.style.width = `${toPct(1.2) - toPct(0.6)}%`;
@@ -232,12 +231,12 @@ function advise(c) {
   const adv = $('#advice');
   let msg, tone = '';
   const fine = state.texture === 'fine';
-  if (c.drops === 0) { msg = 'Press and hold the drop.'; set(0); }
-  else if (c.roots > 0.35) { msg = 'Keep it off the roots. Up there it reads as greasy, not glossy.'; tone = 'warn'; set(2); }
-  else if (c.lengths > 1.3) { msg = fine ? 'More than fine hair can drink. It will look heavy by tomorrow.' : 'That’s a lot. It will start to look weighed down.'; tone = 'warn'; set(2); }
-  else if (c.lengths > 0.6) { msg = state.day ? 'Day three: still smooth, a little softer on shine.' : 'There. That’s the gloss.'; set(3); }
-  else if (c.lengths > 0.2) { msg = c.supply > 0.05 ? 'Soft gloss. Keep working it towards the ends.' : 'Soft gloss. One more drop for more shine?'; set(1); }
-  else { msg = 'Warm it in your palms, then stroke down through the lengths.'; set(1); }
+  if (c.drops === 0) { msg = 'Press and hold the drop button.'; set(0); }
+  else if (c.roots > 0.35) { msg = 'Oil is reaching the roots, which makes hair look greasy. Keep to the mid-lengths and ends.'; tone = 'warn'; set(2); }
+  else if (c.lengths > 1.3) { msg = fine ? 'This is more oil than fine hair can absorb. It will look flat and heavy.' : 'This is a lot of oil. The hair will start to look weighed down.'; tone = 'warn'; set(2); }
+  else if (c.lengths > 0.6) { msg = state.day ? 'By day three the hair is still smooth, with less shine.' : 'This is about the right amount for your hair.'; set(3); }
+  else if (c.lengths > 0.2) { msg = c.supply > 0.05 ? 'Some shine so far. Keep working it towards the ends.' : 'Some shine so far. Add another drop for more.'; set(1); }
+  else { msg = 'Now drag down through the lengths of the hair.'; set(1); }
   if (adv.textContent !== msg) { adv.textContent = msg; adv.dataset.tone = tone; }
 }
 
@@ -254,22 +253,22 @@ function renderCard() {
   const steps = composeRitual(state);
   const esc = (s) => s.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
   $('#carte').innerHTML = `
-    <div class="carte-head"><span class="brand">Strand <i>Lab</i></span><span class="kind">Rituel</span></div>
+    <div class="carte-head"><span class="brand">Strand Lab</span><span class="kind">Hair summary</span></div>
     <dl>
-      <dt>Shade</dt><dd>${SHADE_LABELS[state.shade]}${state.state !== 'natural' ? `, ${STATE_LABELS[state.state].toLowerCase()}` : ''}</dd>
+      <dt>Colour</dt><dd>${SHADE_LABELS[state.shade]}${state.state !== 'natural' ? `, ${STATE_LABELS[state.state].toLowerCase()}` : ''}</dd>
       <dt>Pattern</dt><dd>${PATTERN_LABELS[state.pattern]}</dd>
-      <dt>Strand</dt><dd>${TEXTURE_LABELS[state.texture]}</dd>
-      <dt>Wish</dt><dd>${CONCERNS[state.concern].label} — ${CONCERNS[state.concern].line.toLowerCase()}</dd>
+      <dt>Thickness</dt><dd>${TEXTURE_LABELS[state.texture]}</dd>
+      <dt>Goal</dt><dd>${CONCERNS[state.concern].label}: ${CONCERNS[state.concern].line.toLowerCase()}</dd>
     </dl>
-    <ol>${steps.map((s) => `<li><span><b>${KINDS[s.kind].fr}</b> · ${s.name}</span></li>`).join('')}</ol>
-    ${state.note ? `<p class="note">“${esc(state.note)}”</p>` : ''}`;
+    <ol>${steps.map((s) => `<li><span><b>${KINDS[s.kind].en}:</b> ${s.name}</span></li>`).join('')}</ol>
+    ${state.note ? `<p class="note">Note: ${esc(state.note)}</p>` : ''}`;
   $('#note').value = state.note;
 }
 
 $('#note').addEventListener('input', (e) => { state.note = e.target.value.slice(0, 280); renderCard(); });
 $('#share').addEventListener('click', async () => {
   const url = shareURL();
-  const data = { title: 'My hair rituel', text: `My hair rituel from Strand Lab — ${profileLine()}`, url };
+  const data = { title: 'My hair summary', text: `My hair summary from Strand Lab. ${profileLine()}`, url };
   if (navigator.share) { try { await navigator.share(data); return; } catch { /* dismissed */ } }
   await copy(url);
 });
@@ -308,9 +307,8 @@ function boot() {
   hair.set(lookFromState());
   history.replaceState({ scene: 'accueil' }, '', location.pathname + location.search);
   if (shared) {
-    $('#carte-eyebrow').textContent = 'Un rituel partagé';
-    $('#t-carte').innerHTML = 'A rituel, <em>shared with you.</em>';
-    $('#carte-lede').textContent = 'Someone is bringing this to their next appointment. Open the steps to see the full ritual.';
+    $('#t-carte').textContent = 'Hair summary shared with you';
+    $('#carte-lede').textContent = 'A client made this before an appointment. It shows their hair type, their goal and a suggested routine.';
     $('#again').textContent = 'Make your own';
     go('carte');
   } else {

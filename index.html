@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Strand Lab · Un rituel pour vos cheveux</title>
-<meta name="description" content="Tell Strand Lab about your hair. It composes a salon ritual, lets you try the finish on real-time hair, and gives you a card for your stylist.">
-<meta name="theme-color" content="#f6efe5">
-<meta property="og:title" content="Strand Lab · Un rituel pour vos cheveux">
-<meta property="og:description" content="A salon ritual for your hair, and a card to take to your stylist.">
+<title>Strand Lab: understand your hair before your salon visit</title>
+<meta name="description" content="Describe your hair, get a product routine, try the oil on rendered hair, and share a summary with your stylist.">
+<meta name="theme-color" content="#f4f3f1">
+<meta property="og:title" content="Strand Lab: understand your hair before your salon visit">
+<meta property="og:description" content="Describe your hair, get a product routine, and share a summary with your stylist.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preload" href="assets/fonts/bodoni-moda-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/jost-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -19,35 +19,33 @@
   <div class="stage" id="stage">
     <canvas id="hair" role="img" aria-label="Rendered hair, seen from behind. Move your pointer to move the light; drag to run your fingers through it."></canvas>
     <header class="bar">
-      <a class="wordmark" href="./">Strand <i>Lab</i></a>
+      <a class="wordmark" href="./">Strand Lab</a>
       <ol class="progress" id="progress" aria-label="Your progress">
-        <li data-for="shade"><span class="sr-only">Step 1, shade: </span>I</li>
-        <li data-for="pattern"><span class="sr-only">Step 2, pattern: </span>II</li>
-        <li data-for="texture"><span class="sr-only">Step 3, texture: </span>III</li>
-        <li data-for="concern"><span class="sr-only">Step 4, wish: </span>IV</li>
-        <li data-for="rituel"><span class="sr-only">Step 5, ritual: </span>V</li>
+        <li data-for="shade"><span class="sr-only">Step 1, colour: </span>1</li>
+        <li data-for="pattern"><span class="sr-only">Step 2, pattern: </span>2</li>
+        <li data-for="texture"><span class="sr-only">Step 3, thickness: </span>3</li>
+        <li data-for="concern"><span class="sr-only">Step 4, goal: </span>4</li>
+        <li data-for="rituel"><span class="sr-only">Step 5, routine: </span>5</li>
       </ol>
     </header>
-    <p class="hint" id="hint">Move your finger through the light</p>
+    <p class="hint" id="hint">Move your finger over the hair to move the light</p>
   </div>
 
   <main class="panel" id="panel">
     <!-- Accueil -->
     <section class="scene" data-scene="accueil" aria-labelledby="t-accueil">
-      <p class="eyebrow">Un rituel pour vos cheveux</p>
-      <h1 id="t-accueil" tabindex="-1">Your hair, <em>in its best&nbsp;light.</em></h1>
-      <p class="lede">Tell us about your hair. We’ll compose a salon ritual, let you try the finish, and give you a card to take to your stylist.</p>
+      <h1 id="t-accueil" tabindex="-1">Understand your hair before your next salon visit</h1>
+      <p class="lede">Describe your hair and what you would like to improve. You get a product routine, can try the finishing oil on the hair shown here, and finish with a summary to show your stylist.</p>
       <div class="actions">
-        <button class="btn btn-primary" type="button" data-go="shade">Begin <span class="arrow" aria-hidden="true">→</span></button>
-        <span class="fine" style="margin:0">About two minutes. Nothing to sign up for.</span>
+        <button class="btn btn-primary" type="button" data-go="shade">Start</button>
+        <span class="fine" style="margin:0">About two minutes. No account needed.</span>
       </div>
-      <p class="fine">An independent project. Not affiliated with Kérastase; product names link to <a href="https://www.kerastase.com.au/" rel="noopener">kerastase.com.au</a>.</p>
+      <p class="fine">An independent project, not affiliated with Kérastase. Product names link to <a href="https://www.kerastase.com.au/" rel="noopener">kerastase.com.au</a>.</p>
     </section>
 
     <!-- I. Shade -->
     <section class="scene" data-scene="shade" aria-labelledby="t-shade" hidden>
-      <p class="eyebrow"><span class="n">i.</span>Teinte</p>
-      <h2 id="t-shade" tabindex="-1">First, your <em>shade.</em></h2>
+      <h2 id="t-shade" tabindex="-1">What colour is your hair?</h2>
       <fieldset class="swatches" id="f-shade">
         <legend class="sr-only">Hair shade</legend>
         <label class="choice swatch"><input type="radio" name="shade" value="noir"><span class="face"><span class="chip" style="--chip: radial-gradient(circle at 30% 30%, #4a3f3a, #120d0b 70%)"></span><span class="name">Noir</span></span></label>
@@ -57,7 +55,7 @@
         <label class="choice swatch"><input type="radio" name="shade" value="silver"><span class="face"><span class="chip" style="--chip: radial-gradient(circle at 30% 30%, #f2f1f0, #8d8c8f 75%)"></span><span class="name">Silver</span></span></label>
       </fieldset>
       <fieldset>
-        <legend class="group-label">Is it coloured?</legend>
+        <legend class="group-label">Is it coloured or lightened?</legend>
         <div class="segmented">
           <label class="choice"><input type="radio" name="state" value="natural" checked><span class="face">Natural</span></label>
           <label class="choice"><input type="radio" name="state" value="coloured"><span class="face">Coloured</span></label>
@@ -66,14 +64,13 @@
       </fieldset>
       <div class="actions">
         <button class="btn btn-text" type="button" data-back>Back</button>
-        <button class="btn btn-primary" type="button" data-go="pattern">Continue <span class="arrow" aria-hidden="true">→</span></button>
+        <button class="btn btn-primary" type="button" data-go="pattern">Continue</button>
       </div>
     </section>
 
     <!-- II. Pattern -->
     <section class="scene" data-scene="pattern" aria-labelledby="t-pattern" hidden>
-      <p class="eyebrow"><span class="n">ii.</span>Mouvement</p>
-      <h2 id="t-pattern" tabindex="-1">How does it <em>fall?</em></h2>
+      <h2 id="t-pattern" tabindex="-1">How does your hair fall when it dries naturally?</h2>
       <fieldset class="tiles" id="f-pattern">
         <legend class="sr-only">Hair pattern</legend>
         <label class="choice tile"><input type="radio" name="pattern" value="straight"><span class="face">
@@ -81,60 +78,57 @@
           <span class="name">Straight</span><span class="desc">Lies flat from root to end</span></span></label>
         <label class="choice tile"><input type="radio" name="pattern" value="wavy" checked><span class="face">
           <svg viewBox="0 0 120 44" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M14 4c-6 7 6 11 0 18s6 11 0 18M38 4c-6 7 6 11 0 18s6 11 0 18M62 4c-6 7 6 11 0 18s6 11 0 18M86 4c-6 7 6 11 0 18s6 11 0 18M110 4c-6 7 6 11 0 18s6 11 0 18"/></svg>
-          <span class="name">Wavy</span><span class="desc">Soft S-bends through the lengths</span></span></label>
+          <span class="name">Wavy</span><span class="desc">Loose S-shaped bends</span></span></label>
         <label class="choice tile"><input type="radio" name="pattern" value="curly"><span class="face">
           <svg viewBox="0 0 120 44" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M22 3c-9 3-9 9 0 10s9 8 0 10-9 8 0 10 8 7 0 9M60 3c-9 3-9 9 0 10s9 8 0 10-9 8 0 10 8 7 0 9M98 3c-9 3-9 9 0 10s9 8 0 10-9 8 0 10 8 7 0 9"/></svg>
-          <span class="name">Curly</span><span class="desc">Defined spirals and ringlets</span></span></label>
+          <span class="name">Curly</span><span class="desc">Spirals and ringlets</span></span></label>
         <label class="choice tile"><input type="radio" name="pattern" value="coily"><span class="face">
           <svg viewBox="0 0 120 44" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M20 3l6 3-6 3 6 3-6 3 6 3-6 3 6 3-6 3 6 3-6 3 6 3M46 3l6 3-6 3 6 3-6 3 6 3-6 3 6 3-6 3 6 3-6 3 6 3M72 3l6 3-6 3 6 3-6 3 6 3-6 3 6 3-6 3 6 3-6 3 6 3M98 3l6 3-6 3 6 3-6 3 6 3-6 3 6 3-6 3 6 3-6 3 6 3"/></svg>
           <span class="name">Coily</span><span class="desc">Tight coils, lots of shrinkage</span></span></label>
       </fieldset>
       <div class="actions">
         <button class="btn btn-text" type="button" data-back>Back</button>
-        <button class="btn btn-primary" type="button" data-go="texture">Continue <span class="arrow" aria-hidden="true">→</span></button>
+        <button class="btn btn-primary" type="button" data-go="texture">Continue</button>
       </div>
     </section>
 
     <!-- III. Texture -->
     <section class="scene" data-scene="texture" aria-labelledby="t-texture" hidden>
-      <p class="eyebrow"><span class="n">iii.</span>Matière</p>
-      <h2 id="t-texture" tabindex="-1">Feel a single <em>strand.</em></h2>
-      <p class="lede">Roll one hair between your finger and thumb.</p>
+      <h2 id="t-texture" tabindex="-1">How thick is a single hair?</h2>
+      <p class="lede">Roll one hair between your finger and thumb to judge it.</p>
       <fieldset class="tiles three" id="f-texture">
         <legend class="sr-only">Strand texture</legend>
         <label class="choice tile"><input type="radio" name="texture" value="fine"><span class="face">
           <svg viewBox="0 0 120 44" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round"><path stroke-width="0.6" d="M8 30C40 6 80 40 112 14"/></svg>
-          <span class="name">Fine</span><span class="desc">Barely there</span></span></label>
+          <span class="name">Fine</span><span class="desc">Hard to feel</span></span></label>
         <label class="choice tile"><input type="radio" name="texture" value="medium" checked><span class="face">
           <svg viewBox="0 0 120 44" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round"><path stroke-width="1.6" d="M8 30C40 6 80 40 112 14"/></svg>
-          <span class="name">Medium</span><span class="desc">You can feel it</span></span></label>
+          <span class="name">Medium</span><span class="desc">Easy to feel</span></span></label>
         <label class="choice tile"><input type="radio" name="texture" value="thick"><span class="face">
           <svg viewBox="0 0 120 44" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round"><path stroke-width="3.2" d="M8 30C40 6 80 40 112 14"/></svg>
-          <span class="name">Thick</span><span class="desc">Firm, almost wiry</span></span></label>
+          <span class="name">Thick</span><span class="desc">Firm and coarse</span></span></label>
       </fieldset>
       <div class="actions">
         <button class="btn btn-text" type="button" data-back>Back</button>
-        <button class="btn btn-primary" type="button" data-go="concern">Continue <span class="arrow" aria-hidden="true">→</span></button>
+        <button class="btn btn-primary" type="button" data-go="concern">Continue</button>
       </div>
     </section>
 
     <!-- IV. Concern -->
     <section class="scene" data-scene="concern" aria-labelledby="t-concern" hidden>
-      <p class="eyebrow"><span class="n">iv.</span>Désir</p>
-      <h2 id="t-concern" tabindex="-1">What would you <em>change?</em></h2>
+      <h2 id="t-concern" tabindex="-1">What would you most like to improve?</h2>
       <fieldset class="wishes" id="f-concern">
         <legend class="sr-only">Choose the one thing you would most like to change</legend>
       </fieldset>
       <div class="actions">
         <button class="btn btn-text" type="button" data-back>Back</button>
-        <button class="btn btn-primary" type="button" data-go="rituel" id="to-rituel" disabled>Compose my rituel <span class="arrow" aria-hidden="true">→</span></button>
+        <button class="btn btn-primary" type="button" data-go="rituel" id="to-rituel" disabled>See my routine</button>
       </div>
     </section>
 
-    <!-- V. Rituel -->
+    <!-- Routine -->
     <section class="scene" data-scene="rituel" aria-labelledby="t-rituel" hidden>
-      <p class="eyebrow"><span class="n">v.</span>Votre rituel</p>
-      <h2 id="t-rituel" tabindex="-1">Your <em>rituel.</em></h2>
+      <h2 id="t-rituel" tabindex="-1">Your routine</h2>
       <p class="profile" id="profile"></p>
       <ol class="steps" id="steps" aria-label="Ritual steps, in order"></ol>
       <div class="carousel-nav">
@@ -142,20 +136,19 @@
         <div class="dots" id="dots" aria-hidden="true"></div>
         <button class="nav-btn" type="button" id="next" aria-label="Next step">→</button>
       </div>
-      <p class="fine">Directions are from kerastase.com.au. Where it gives none, follow the label.</p>
+      <p class="fine">Directions are taken from kerastase.com.au. Where the site gives none, follow the product label.</p>
       <div class="actions">
         <button class="btn btn-text" type="button" data-back>Back</button>
-        <button class="btn btn-primary" type="button" data-go="finish">Try the finish <span class="arrow" aria-hidden="true">→</span></button>
+        <button class="btn btn-primary" type="button" data-go="finish">Try the finishing oil</button>
       </div>
     </section>
 
     <!-- Finish -->
     <section class="scene" data-scene="finish" aria-labelledby="t-finish" hidden>
-      <p class="eyebrow">La touche finale</p>
-      <h2 id="t-finish" tabindex="-1">Now, <em>the oil.</em></h2>
+      <h2 id="t-finish" tabindex="-1">Try the finishing oil</h2>
       <ol class="instructions" id="instructions">
         <li data-step="0">Press and hold the drop to dispense.</li>
-        <li data-step="1">Stroke down through the lengths on the hair.</li>
+        <li data-step="1">Drag down through the lengths of the hair shown.</li>
         <li data-step="2">Keep it off the roots.</li>
       </ol>
       <div class="dispense">
@@ -183,19 +176,18 @@
       </fieldset>
       <div class="actions">
         <button class="btn btn-text" type="button" data-back>Back</button>
-        <button class="btn btn-primary" type="button" data-go="carte">Keep my rituel <span class="arrow" aria-hidden="true">→</span></button>
+        <button class="btn btn-primary" type="button" data-go="carte">See my summary</button>
       </div>
     </section>
 
     <!-- Carte -->
     <section class="scene" data-scene="carte" aria-labelledby="t-carte" hidden>
-      <p class="eyebrow" id="carte-eyebrow">Pour votre coiffeur</p>
-      <h2 id="t-carte" tabindex="-1">Your <em>card.</em></h2>
-      <p class="lede" id="carte-lede">Show it at your next appointment, or send it ahead. Your stylist sees your hair, your wish and your rituel.</p>
+      <h2 id="t-carte" tabindex="-1">Summary for your stylist</h2>
+      <p class="lede" id="carte-lede">Show this at your appointment or send the link ahead. It lists your hair type, your goal and the routine.</p>
       <article class="carte" id="carte" aria-label="Ritual card"></article>
       <label class="note-field">
-        <span class="group-label">A note for your stylist <span style="text-transform:none;letter-spacing:0">(optional)</span></span>
-        <textarea id="note" maxlength="280" placeholder="e.g. Growing it out. Happy to try a gloss."></textarea>
+        <span class="group-label">Note for your stylist (optional)</span>
+        <textarea id="note" maxlength="280" placeholder="For example: growing it out, open to a gloss treatment"></textarea>
       </label>
       <div class="actions">
         <button class="btn btn-primary" type="button" id="share">Send to my stylist</button>
