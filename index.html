@@ -147,22 +147,37 @@
     <section class="scene" data-scene="finish" aria-labelledby="t-finish" hidden>
       <h2 id="t-finish" tabindex="-1">Try the finishing oil</h2>
       <ol class="instructions" id="instructions">
-        <li data-step="0">Press and hold the drop to dispense.</li>
+        <li data-step="0">Press the pump. Each press puts one drop of oil in your palm.</li>
         <li data-step="1">Drag down through the lengths of the hair shown.</li>
         <li data-step="2">Keep it off the roots.</li>
       </ol>
       <div class="dispense">
-        <button class="drop-btn" id="drop" type="button" aria-describedby="drops-help">
-          <svg class="ring" viewBox="0 0 102 102" aria-hidden="true"><circle cx="51" cy="51" r="48"/></svg>
-          <svg class="drop" viewBox="0 0 34 44" aria-hidden="true"><defs><linearGradient id="g-drop" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#f6dfa6"/><stop offset="1" stop-color="#a8752e"/></linearGradient></defs><path d="M17 2c6 9 14 17 14 26a14 14 0 0 1-28 0C3 19 11 11 17 2z" fill="url(#g-drop)"/><path d="M10 28a7 7 0 0 0 6 8" stroke="#fff6e0" stroke-width="2.2" fill="none" stroke-linecap="round" opacity=".85"/></svg>
-          <span class="sr-only">Dispense a drop of oil</span>
+        <button class="pump" id="drop" type="button" aria-describedby="drops-help">
+          <svg viewBox="0 0 80 150" aria-hidden="true">
+            <defs>
+              <linearGradient id="g-glass" x1="0" x2="1"><stop offset="0" stop-color="#7a4a1c"/><stop offset=".35" stop-color="#c98a3d"/><stop offset=".6" stop-color="#a8692a"/><stop offset="1" stop-color="#5e3812"/></linearGradient>
+              <linearGradient id="g-metal" x1="0" x2="1"><stop offset="0" stop-color="#8d8a86"/><stop offset=".45" stop-color="#e7e5e2"/><stop offset="1" stop-color="#7b7874"/></linearGradient>
+            </defs>
+            <g class="pump-head">
+              <rect x="26" y="14" width="34" height="11" rx="3" fill="#2a2421"/>
+              <rect x="56" y="17" width="16" height="5" rx="2" fill="#2a2421"/>
+              <rect x="37" y="25" width="6" height="12" fill="url(#g-metal)"/>
+            </g>
+            <rect x="28" y="37" width="24" height="12" rx="2" fill="url(#g-metal)"/>
+            <path d="M24 49h32c6 0 10 5 10 11v70c0 7-5 12-12 12H26c-7 0-12-5-12-12V60c0-6 4-11 10-11z" fill="url(#g-glass)"/>
+            <path d="M22 62c0-4 2-6 4-6" stroke="#ffe7bf" stroke-width="2.5" fill="none" stroke-linecap="round" opacity=".7"/>
+            <rect x="20" y="86" width="40" height="30" rx="2" fill="#f4f3f1" opacity=".9"/>
+            <path d="M28 98h24M28 104h16" stroke="#8a827c" stroke-width="1.6" stroke-linecap="round"/>
+            <circle class="pump-drop" cx="72" cy="22" r="3.2" fill="#d7a252"/>
+          </svg>
+          <span class="sr-only">Press the pump to add a drop of oil to your palm</span>
         </button>
         <div class="drops-count">
-          <b id="drops">0</b><span id="drops-help">in your palm · <span id="rec"></span></span>
-          <span class="tools"><button class="btn btn-text" type="button" id="auto">Do it for me</button><button class="btn btn-text" type="button" id="reset">Start over</button></span>
+          <b id="drops">0</b><span id="drops-help">drops in your palm. <span id="rec"></span></span>
+          <span class="tools"><button class="btn btn-text" type="button" id="compare">Hold to see without oil</button><button class="btn btn-text" type="button" id="auto">Do it for me</button><button class="btn btn-text" type="button" id="reset">Start over</button></span>
         </div>
       </div>
-      <p class="advice" id="advice" aria-live="polite">Press and hold the drop.</p>
+      <p class="advice" id="advice" aria-live="polite">Press the pump to put a drop of oil in your palm.</p>
       <div class="gauge" aria-hidden="true">
         <div class="gauge-row"><span class="label">Lengths</span><div class="track"><span class="ideal" id="ideal"></span><span class="mark" id="m-len" style="left:0%"></span><span class="ticks"><span>bare</span><span>gloss</span><span>heavy</span></span></div></div>
         <div class="gauge-row"><span class="label">Roots</span><div class="track"><span class="mark" id="m-root" style="left:0%"></span><span class="ticks"><span>clean</span><span></span><span>oily</span></span></div></div>

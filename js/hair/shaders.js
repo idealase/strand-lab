@@ -86,7 +86,7 @@ precision highp float;
 in vec3 vT; in vec3 vN; in vec3 vP; in float vAlong; in float vSide; in vec4 vRand; in float vOil; in float vDepth;
 out vec4 frag;
 uniform vec3 uEye, uL1, uL1Col, uL2, uL2Col, uAmb, uAlbedo, uTint;
-uniform float uSpecExp, uSpecStr, uLayer, uRootDark, uTipLight, uExposure;
+uniform float uSpecExp, uSpecStr, uLayer, uRootDark, uTipLight, uExposure, uBare;
 
 float sinTH(vec3 T, vec3 H) { float d = dot(T, H); return sqrt(max(1.0 - d * d, 0.0)); }
 
@@ -100,7 +100,8 @@ void main() {
   alb *= mix(0.5, 1.0, smoothstep(-0.9, 0.7, vDepth)); // strands deeper in the volume sit in shadow
   alb *= mix(uRootDark, 1.0, smoothstep(0.0, 0.3, vAlong));
   alb *= mix(1.0, uTipLight, smoothstep(0.55, 1.0, vAlong));
-  alb *= 1.0 - 0.06 * o1 - 0.24 * min(o2, 1.0);
+  alb *= 1.0 - 0.2 * o1 - 0.2 * min(o2, 1.0);
+  alb = mix(alb, alb * vec3(1.08, 0.98, 0.9), o1); // oil reads warmer and richer
   if (uLayer > 0.5) alb *= 0.36;
 
   // Volume lighting: hair facing away from the light sits in its own shadow.
@@ -111,9 +112,10 @@ void main() {
 
   // Dual-lobe Kajiya-Kay. Oil sharpens the primary lobe; excess oil spreads it (greasy).
   float jit = (tone - 0.5) * 0.1 + (lock - 0.5) * 0.12;
-  float e1 = mix(uSpecExp * (1.0 + 1.3 * o1), 22.0, clamp(o2 * 1.4, 0.0, 1.0));
+  float e1 = mix(uSpecExp * (1.0 + 0.45 * o1), 22.0, clamp(o2 * 1.4, 0.0, 1.0));
   float greasy = clamp(o2 * 1.4, 0.0, 1.0);
-  float str = uSpecStr * (1.0 + 0.9 * o1) * mix(1.0, 0.32, greasy);
+  // uBare < 1 in the oil step: unoiled hair is shown matte so the oil's gloss reads clearly.
+  float str = uSpecStr * (mix(uBare, 1.0, o1) + 1.1 * o1) * mix(1.0, 0.32, greasy);
   vec3 H = normalize(uL1 + V);
   float s1 = pow(sinTH(normalize(T + N * (-0.07 + jit)), H), e1);
   float s2 = pow(sinTH(normalize(T + N * (0.11 + jit)), H), e1 * 0.22);

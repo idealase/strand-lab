@@ -69,7 +69,7 @@ export function createSim({ cols = 16, rows = 7, segs = 24, length = 4.2 } = {})
       const wz = (Math.sin(st.time * 0.43 + phase[g] * 1.7) * 0.35) * w;
       for (let s = 2; s < S; s++) {
         const k = g * S + s, i = k * 3;
-        const heavy = 1 + 0.7 * Math.max(0, oil[k] - 1);
+        const heavy = 1 + 0.3 * Math.min(1, oil[k]) + 0.7 * Math.max(0, oil[k] - 1); // oiled hair hangs heavier and swings slower
         const vx = (pos[i] - prev[i]) * 0.982, vy = (pos[i + 1] - prev[i + 1]) * 0.982, vz = (pos[i + 2] - prev[i + 2]) * 0.982;
         prev[i] = pos[i]; prev[i + 1] = pos[i + 1]; prev[i + 2] = pos[i + 2];
         const tip = s / (S - 1);
