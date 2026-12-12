@@ -318,3 +318,5 @@ fieldset.spaced { margin-top: var(--space-5); }
   .app[data-scene="sent"] .panel, .app[data-scene="stylist"] .panel, .app[data-scene="habits"] .panel { height: 60svh; }
   .app[data-scene="sent"] .stage, .app[data-scene="stylist"] .stage, .app[data-scene="habits"] .stage { height: 44svh; }
 }
+.next-steps { margin: 0; padding-left: 1.3em; display: grid; gap: var(--space-2); color: var(--color-ink-soft); }
+.next-steps li { padding-left: var(--space-1); }

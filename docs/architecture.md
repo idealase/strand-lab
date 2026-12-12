@@ -27,7 +27,7 @@ All screens are `<section class="scene">` elements in `index.html`. `js/app.js` 
 | `accueil` | Client | Introduction |
 | `shade`, `pattern`, `texture`, `concern` | Client | Hair colour (and whether it is coloured or lightened), pattern, thickness and one goal. Each choice re-renders the hair. |
 | `habits` | Client | Time spent most mornings, heat styling, current products, note |
-| `sent` | Client | Summary and the "Send to stylist" share link |
+| `sent` | Client | Summary, the "Send to stylist" share link, and what happens next |
 | `stylist` | Stylist | Client summary, routine builder, stylist name and note, "Send to client" link |
 | `routine` | Client | The stylist's routine and note |
 | `finish` | Client | Practise applying the oil. Offered only when the routine includes the oil. |
