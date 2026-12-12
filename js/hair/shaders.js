@@ -15,7 +15,7 @@ uniform mat4 uViewProj;
 uniform vec3 uEye;
 uniform int uSegs, uRSegs;
 uniform float uWidth, uLayer, uSpread, uClump, uFrizz, uFly;
-uniform float uCurlAmp, uCurlFreq, uWaveAmp, uWaveFreq, uLen, uTime, uPuff;
+uniform float uCurlAmp, uCurlFreq, uWaveAmp, uWaveFreq, uLen, uTime, uPuff, uOilScale;
 
 out vec3 vT; out vec3 vN; out vec3 vP; out float vAlong; out float vSide; out vec4 vRand; out float vOil; out float vDepth;
 
@@ -37,6 +37,7 @@ void main() {
     T += mix(texelFetch(uTan, ivec2(i0, g), 0).xyz, texelFetch(uTan, ivec2(i0 + 1, g), 0).xyz, fi) * w;
     N += mix(texelFetch(uNrm, ivec2(i0, g), 0).xyz, texelFetch(uNrm, ivec2(i0 + 1, g), 0).xyz, fi) * w;
   }
+  oil *= uOilScale;
   T = normalize(T); N = normalize(N - T * dot(N, T)); vec3 B = cross(T, N);
   float o1 = min(oil, 1.0), o2 = max(oil - 1.0, 0.0);
 

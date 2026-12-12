@@ -71,10 +71,10 @@ export function createHair(canvas, opts = {}) {
   const P = {
     albedo: [...SHADES.brunette.albedo], tint: [...SHADES.brunette.tint], root: 0.75, tip: 1.25,
     rsegs: 36, puff: 0.06, curlAmp: 0, curlFreq: 0.8, waveAmp: 0.075, waveFreq: 0.62, frizz: 0.42, fly: 0.55, length: 4.1, volume: 0.4,
-    width: 1, spread: 0.15, clump: 0.18, specExp: 90, specStr: 0.55, exposure: 1.0,
+    width: 1, spread: 0.15, clump: 0.18, specExp: 90, specStr: 0.55, exposure: 1.0, oilScale: 1,
   };
   const T = structuredClone(P);
-  const look = { shade: 'brunette', pattern: 'wavy', texture: 'medium', age: 0 };
+  const look = { shade: 'brunette', pattern: 'wavy', texture: 'medium', age: 0, concern: null, treated: false };
   const cam = { ...VIEWS.portrait }, camT = { ...VIEWS.portrait };
   const light = { x: -0.35, y: 0.15 }, lightT = { x: -0.35, y: 0.15 };
   const parallax = { x: 0, y: 0 };
@@ -84,10 +84,17 @@ export function createHair(canvas, opts = {}) {
     T.albedo = [...sh.albedo]; T.tint = [...sh.tint]; T.root = sh.root; T.tip = sh.tip;
     Object.assign(T, { curlAmp: pa.curlAmp, curlFreq: pa.curlFreq, waveAmp: pa.waveAmp, waveFreq: pa.waveFreq,
       fly: pa.fly, length: pa.length, rsegs: pa.rsegs, puff: pa.puff, width: tx.width, spread: tx.spread, clump: tx.clump });
-    T.frizz = pa.frizz * (1 + 0.6 * look.age);
-    T.volume = clamp(pa.volume + tx.volume, 0.1, 0.95);
-    T.specExp = look.shade === 'blonde' || look.shade === 'silver' ? 140 : 220;
-    T.specStr = (look.shade === 'noir' ? 0.8 : 0.6) * (1 - 0.25 * look.age);
+    // The concern sets the "before"; the ritual (treated) mostly resolves it.
+    const c = look.treated ? 0.25 : 1;
+    const dull = { shine: 0.45, dryness: 0.3, damage: 0.3 }[look.concern] || 0;
+    const frizzy = { frizz: 0.9, dryness: 0.45, damage: 0.35 }[look.concern] || 0;
+    const flat = look.concern === 'body' ? 0.18 : 0;
+    T.frizz = pa.frizz * (1 + frizzy * c) * (1 + 0.6 * look.age) * (look.treated ? 0.8 : 1);
+    T.fly = pa.fly * (1 + (look.concern === 'damage' || look.concern === 'fall' ? 0.8 : 0.3 * frizzy) * c);
+    T.volume = clamp(pa.volume + tx.volume - flat * c, 0.08, 0.95);
+    T.specExp = (look.shade === 'blonde' || look.shade === 'silver' ? 140 : 220) * (1 - 0.35 * dull * c);
+    T.specStr = (look.shade === 'noir' ? 0.8 : 0.6) * (1 - dull * c) * (1 - 0.25 * look.age) * (look.treated ? 1.15 : 1);
+    T.oilScale = 1 - 0.42 * look.age;
   }
   applyLook();
 
@@ -115,6 +122,7 @@ export function createHair(canvas, opts = {}) {
   // --- interaction
   const strokes = []; // pending {x,y,dx,dy} in NDC
   let mode = 'light', swishT = -1, dragging = false, lastPt = null;
+  const auto = []; // queued synthetic strokes for "do it for me"
   const listeners = { oil: new Set() };
 
   function ndc(e) {
@@ -189,6 +197,7 @@ export function createHair(canvas, opts = {}) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     if (!running) return;
     frames++;
+    if (opts.maxFrames && frames >= opts.maxFrames) running = false; // tests and stills
     if (frames > 30 && frames < 150 && dt > 0.028) slow++;
     if (frames === 150 && slow > 60 && outerN > COUNTS[0][0]) { outerN = Math.round(outerN * 0.55); innerN = Math.round(innerN * 0.6); }
 
@@ -206,6 +215,7 @@ export function createHair(canvas, opts = {}) {
     sim.state.volume = P.volume; sim.state.targetSeg = P.length / (S - 1);
     sim.state.wind = reduced ? 0 : 1;
     if (swishT >= 0) { swishT += dt * 1.6; if (swishT > 1.4) swishT = -1; }
+    for (let i = 0; i < 3 && auto.length; i++) strokes.push(auto.shift());
     acc += dt;
     let steps = 0;
     while (acc >= 1 / 60 && steps < 3) { sim.step(1 / 60, applyStrokes); acc -= 1 / 60; steps++; }
@@ -250,7 +260,7 @@ export function createHair(canvas, opts = {}) {
     gl.uniform1f(U.uFrizz, P.frizz); gl.uniform1f(U.uFly, P.fly);
     gl.uniform1f(U.uCurlAmp, P.curlAmp); gl.uniform1f(U.uCurlFreq, P.curlFreq);
     gl.uniform1f(U.uWaveAmp, P.waveAmp); gl.uniform1f(U.uWaveFreq, P.waveFreq);
-    gl.uniform1f(U.uLen, P.length); gl.uniform1f(U.uPuff, P.puff); gl.uniform1f(U.uTime, reduced ? 0 : time);
+    gl.uniform1f(U.uOilScale, P.oilScale); gl.uniform1f(U.uLen, P.length); gl.uniform1f(U.uPuff, P.puff); gl.uniform1f(U.uTime, reduced ? 0 : time);
     gl.uniform3fv(U.uL1, L1); gl.uniform3fv(U.uL1Col, [1.55, 1.38, 1.18]);
     gl.uniform3fv(U.uL2, L2); gl.uniform3fv(U.uL2Col, [1.6, 1.25, 0.9]);
     gl.uniform3fv(U.uAmb, [0.13, 0.115, 0.11]);
@@ -284,6 +294,14 @@ export function createHair(canvas, opts = {}) {
     clearOil() { sim.oil.fill(0); oilState.supply = 0; oilState.drops = 0; },
     dispense(n = 1) { oilState.drops += n; oilState.supply += n * unitsPerDrop(); for (const cb of listeners.oil) cb(coverage()); },
     swish() { if (!reduced) swishT = 0; },
+    autoApply() {
+      // Six downward passes across the lengths, the way a stylist works oil through.
+      const lanes = [-0.32, 0.18, -0.08, 0.34, -0.22, 0.06];
+      for (const x of lanes) for (let k = 0; k < 26; k++) {
+        const y = 0.15 - k * 0.04;
+        auto.push({ x: x + Math.sin(k * 0.4) * 0.02, y, dx: 0.0, dy: -0.04 });
+      }
+    },
     on(ev, cb) { listeners[ev]?.add(cb); return () => listeners[ev]?.delete(cb); },
     pause() { running = false; }, resume() { running = true; last = performance.now(); },
     snap() { Object.assign(P, structuredClone(T)); Object.assign(cam, structuredClone(camT)); light.x = lightT.x; light.y = lightT.y; },

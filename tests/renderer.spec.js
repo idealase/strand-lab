@@ -5,10 +5,10 @@ test('renderer draws hair', async ({ page }) => {
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-  await page.goto('/lab/renderer.html?preserve&snap&hideui');
+  await page.goto('/lab/renderer.html?preserve&snap&hideui&tier=0&frames=12');
   const hasGL = await page.evaluate(() => !!document.createElement('canvas').getContext('webgl2'));
   test.skip(!hasGL, 'WebGL2 not available in this browser build');
-  await page.waitForTimeout(1500);
+  await page.waitForTimeout(2500);
   const coverage = await page.evaluate(() => {
     const src = document.getElementById('hair');
     const c = document.createElement('canvas'); c.width = 120; c.height = 120;

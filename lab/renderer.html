@@ -29,7 +29,7 @@
 <script type="module">
   import { createHair } from '../js/hair/renderer.js';
   const q = new URLSearchParams(location.search);
-  const hair = createHair(document.getElementById('hair'), { preserve: q.has('preserve'), tier: q.has('tier') ? Number(q.get('tier')) : undefined });
+  const hair = createHair(document.getElementById('hair'), { preserve: q.has('preserve'), tier: q.has('tier') ? Number(q.get('tier')) : undefined, maxFrames: Number(q.get('frames')) || 0 });
   window.hair = hair;
   const f = document.getElementById('bench');
   for (const k of ['shade', 'pattern', 'texture']) if (q.get(k)) f[k].value = q.get(k);
