@@ -191,19 +191,14 @@ export function createHair(canvas, opts = {}) {
   const ro = new ResizeObserver(resize); ro.observe(canvas); resize();
 
   // --- loop
-  let raf = 0, last = performance.now(), acc = 0, running = true, frames = 0, slow = 0;
+  // Time comes from an injected clock. 'real' runs on requestAnimationFrame. 'manual' moves
+  // only through advance(), so the same seed, inputs and time give the same pixels (tests, stills).
+  const manual = opts.clock === 'manual';
+  let raf = 0, last = performance.now(), acc = 0, running = true, frames = 0, slow = 0, simTime = 0;
   sim.state.volume = P.volume; sim.state.targetSeg = P.length / (S - 1); sim.state.seg = sim.state.targetSeg;
   sim.settle(reduced ? 300 : 200);
 
-  function tick(now) {
-    raf = requestAnimationFrame(tick);
-    const dt = Math.min(0.05, (now - last) / 1000); last = now;
-    if (!running) return;
-    frames++;
-    if (opts.maxFrames && frames >= opts.maxFrames) running = false; // tests and stills
-    if (frames > 30 && frames < 150 && dt > 0.028) slow++;
-    if (frames === 150 && slow > 60 && outerN > COUNTS[0][0]) { outerN = Math.round(outerN * 0.55); innerN = Math.round(innerN * 0.6); }
-
+  function update(dt) {
     // Tween parameters (critically damped feel, ~1.1 s).
     const k = 1 - Math.exp(-dt / 0.38);
     for (const key of Object.keys(T)) {
@@ -211,14 +206,13 @@ export function createHair(canvas, opts = {}) {
       else P[key] += (T[key] - P[key]) * k;
     }
     if (camT.follow) camT.target[1] = 0.1 - P.length * 0.52;
-    for (const key of ['target']) for (let i = 0; i < 3; i++) cam[key][i] += (camT[key][i] - cam[key][i]) * k;
+    for (let i = 0; i < 3; i++) cam.target[i] += (camT.target[i] - cam.target[i]) * k;
     for (const key of ['dist', 'yaw', 'pitch', 'fov']) cam[key] += (camT[key] - cam[key]) * k;
     if (mode === 'apply' && !dragging) {
       // In the oil step, keep the highlight band on the lengths and drift it slowly,
       // so glints move across the hair and the gain in shine is easy to see.
-      const t = now / 1000;
-      lightT.x = -0.28 + Math.sin(t * 0.35) * 0.12;
-      lightT.y = -0.2 + Math.sin(t * 0.55) * 0.14;
+      lightT.x = -0.28 + Math.sin(simTime * 0.35) * 0.12;
+      lightT.y = -0.2 + Math.sin(simTime * 0.55) * 0.14;
     }
     const lk = 1 - Math.exp(-dt / 0.18);
     light.x += (lightT.x - light.x) * lk; light.y += (lightT.y - light.y) * lk;
@@ -229,10 +223,22 @@ export function createHair(canvas, opts = {}) {
     if (auto.length) strokes.push(auto.shift());
     acc += dt;
     let steps = 0;
-    while (acc >= 1 / 60 && steps < 3) { sim.step(1 / 60, applyStrokes); acc -= 1 / 60; steps++; }
+    while (acc >= 1 / 60 - 1e-9 && steps < 3) { sim.step(1 / 60, applyStrokes); acc -= 1 / 60; steps++; }
     if (steps === 3) acc = 0;
+    simTime += dt;
+  }
+
+  function tick(now) {
+    raf = requestAnimationFrame(tick);
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (!running) return;
+    frames++;
+    if (opts.maxFrames && frames >= opts.maxFrames) running = false; // tests and stills
+    if (frames > 30 && frames < 150 && dt > 0.028) slow++;
+    if (frames === 150 && slow > 60 && outerN > COUNTS[0][0]) { outerN = Math.round(outerN * 0.55); innerN = Math.round(innerN * 0.6); }
+    update(dt);
     sim.frames();
-    draw(now / 1000);
+    draw(simTime);
   }
 
   function draw(time) {
@@ -293,7 +299,7 @@ export function createHair(canvas, opts = {}) {
 
   const onVis = () => { running = !document.hidden; last = performance.now(); };
   document.addEventListener('visibilitychange', onVis);
-  raf = requestAnimationFrame(tick);
+  if (!manual) raf = requestAnimationFrame(tick);
 
   return {
     set(next) { Object.assign(look, next); applyLook(); },
@@ -312,6 +318,10 @@ export function createHair(canvas, opts = {}) {
     clearOil() { sim.oil.fill(0); oilState.supply = 0; oilState.drops = 0; },
     dispense(n = 1) { oilState.drops += n; oilState.supply += n * unitsPerDrop(); for (const cb of listeners.oil) cb(coverage()); },
     swish() { if (!reduced) swishT = 0; },
+    // Manual clock: run the simulation forward in fixed 1/60 s steps, then draw one frame.
+    advance(seconds) { const n = Math.round(seconds * 60); for (let i = 0; i < n; i++) update(1 / 60); },
+    render() { sim.frames(); draw(simTime); },
+    get time() { return simTime; },
     autoApply() {
       // Six downward passes across the lengths, the way a stylist works oil through.
       const lanes = [-0.32, 0.18, -0.08, 0.34, -0.22, 0.06];

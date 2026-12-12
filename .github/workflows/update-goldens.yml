@@ -1,0 +1,30 @@
+name: Update golden images
+# Regenerates the renderer's golden images in CI's Linux container and commits them to
+# the branch. Triggered by a commit message containing [update-goldens], or by hand.
+# Software rendering differs slightly between platforms, so baselines are never made locally.
+on:
+  push:
+    branches-ignore: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  update:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[update-goldens]')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: '${{ github.ref_name }}' }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test tests/golden.spec.js --project=desktop-chromium --update-snapshots
+      - name: Commit baselines
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tests/golden.spec.js-snapshots
+          if git diff --cached --quiet; then echo "Baselines unchanged."; exit 0; fi
+          git commit -m "Update golden images (generated in CI)"
+          git push

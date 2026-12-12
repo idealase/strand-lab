@@ -49,6 +49,7 @@ Stale docs count as a defect. Check the docs before marking a pull request ready
 - Accessibility: every screen must pass axe with no serious or critical WCAG A or AA issues. Use real form controls under custom styling. Respect `prefers-reduced-motion`. Text colours come from `css/tokens.css`, which meet AA contrast.
 - Tests that load the page should use `?tier=0&frames=N` so software WebGL on CI does not starve the page. Run axe with reduced motion so it never measures text mid-fade.
 - The hair renderer has a lab page at `/lab/renderer.html` for visual work. Check rendering changes there with screenshots before and after.
+- Golden images in `tests/golden.spec.js` guard the renderer's look. Never update them locally. If a change alters the hair on purpose, push a commit whose message contains `[update-goldens]` so CI regenerates them, then put the before and after images in the pull request.
 
 ## Writing and design rules
 

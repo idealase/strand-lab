@@ -123,7 +123,9 @@ In apply mode the unoiled hair is shown matte and the light drifts across the le
 | `on('oil', callback)` | Notified as oil is applied |
 | `swish()`, `pause()`, `resume()`, `snap()`, `stats()`, `destroy()` | Motion, loop control, jump to targets, strand counts, cleanup |
 
-Options: `tier`, `maxFrames`, `preserve` (keep the drawing buffer for screenshots) and `reducedMotion`.
+Options: `tier`, `maxFrames`, `preserve` (keep the drawing buffer for screenshots), `reducedMotion` and `clock`.
+
+With `clock: 'manual'` the renderer never runs on its own. `advance(seconds)` moves the simulation forward in fixed steps of 1/60 second and `render()` draws one frame. All animation (wind, frizz, the light drift in the oil step) reads this simulated time, never the wall clock, so the same seed, inputs and time produce identical pixels.
 
 If WebGL2 is not available, `js/app.js` shows `assets/poster.webp` instead and the rest of the app still works.
 
@@ -159,8 +161,11 @@ Playwright runs on desktop Chromium, a Pixel 7 profile and an iPhone 14 profile 
 | `tests/content.spec.js` | The starting template is valid for every one of the 216 profiles, every product is sourced from kerastase.com.au, and no copy claims hair growth |
 | `tests/renderer.spec.js` | The lab page renders visible hair |
 | `tests/cache.spec.js` | Every stylesheet and module is requested by its content hash |
+| `tests/golden.spec.js` | Ten renderer scenes (patterns, shades, oil levels, a goal) match committed golden images |
 
 Page tests use `?tier=0&frames=N` so software WebGL does not starve the page, and run axe with reduced motion so it never measures text mid-fade.
+
+Golden images are rendered on the lab page with `?clock=manual&t=3`. Baselines are generated only in CI's Linux container by the "Update golden images" workflow (`.github/workflows/update-goldens.yml`), triggered by a commit message containing `[update-goldens]` or by hand. Software rendering differs slightly between platforms, so baselines are never made on a laptop. If a change alters the hair on purpose, regenerate the baselines and show the before and after images in the pull request.
 
 ## CI and deployment
 
