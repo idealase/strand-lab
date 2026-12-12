@@ -1,4 +1,4 @@
-// Payload budget: shipped JS + CSS (excluding fonts and images) must stay under the limit.
+// Payload budget: shipped HTML + JS + CSS (excluding fonts and images) must stay under the limit.
 import { readdir, stat } from 'node:fs/promises';
 import { join, extname } from 'node:path';
 

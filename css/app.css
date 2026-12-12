@@ -154,7 +154,7 @@ legend { padding: 0; }
 .wish input:checked + .face .tick { background: var(--color-ink); border-color: var(--color-ink); }
 .wish input:checked + .face .tick::after { transform: scale(1); }
 
-/* ---------- ritual ---------- */
+/* ---------- routine ---------- */
 .profile { font: var(--text-body); color: var(--color-ink-soft); margin: 0 0 var(--space-5); }
 .steps {
   display: grid; grid-auto-flow: column; grid-auto-columns: 86%; gap: var(--space-3);
@@ -181,7 +181,6 @@ legend { padding: 0; }
 .meta dt { color: var(--color-muted); }
 .meta dd { margin: 0; color: var(--color-ink); }
 .step .how { font: var(--text-small); color: var(--color-ink-soft); margin: 0; }
-.step .why { font: var(--text-small); color: var(--color-ink); margin: 0; padding-top: var(--space-3); border-top: 1px solid var(--color-line); }
 .carousel-nav { display: flex; align-items: center; justify-content: center; gap: var(--space-4); margin-top: var(--space-2); }
 .nav-btn { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--color-line-strong); background: transparent; cursor: pointer; font: 400 1rem/1 var(--font-ui); transition: border-color var(--dur-quick) var(--ease-out), opacity var(--dur-quick) var(--ease-out); }
 .nav-btn:hover { border-color: var(--color-ink); }
@@ -260,8 +259,8 @@ legend { padding: 0; }
     transition: height var(--dur-scene) var(--ease-out);
   }
   .panel::before { content: ""; position: sticky; top: 0; display: block; width: 36px; height: 4px; margin: 10px auto -4px; border-radius: 2px; background: var(--color-line-strong); flex: none; z-index: 1; }
-  .app[data-scene="rituel"] .panel, .app[data-scene="sent"] .panel { height: calc(60svh); }
-  .app[data-scene="rituel"] .stage, .app[data-scene="sent"] .stage { height: 44svh; }
+  .app[data-scene="routine"] .panel, .app[data-scene="sent"] .panel { height: calc(60svh); }
+  .app[data-scene="routine"] .stage, .app[data-scene="sent"] .stage { height: 44svh; }
   .app[data-scene="accueil"] .panel { height: calc(40svh + var(--space-6)); }
   .stage { transition: height var(--dur-scene) var(--ease-out); }
   .scene { justify-content: flex-start; padding: var(--space-5) var(--space-5) 0; }
@@ -314,7 +313,7 @@ fieldset.spaced { margin-top: var(--space-5); }
 .add-row select { flex: 1; min-width: 0; min-height: 52px; border: 1px solid var(--color-line-strong); border-radius: var(--radius-pill); background: var(--color-paper); padding: 0 var(--space-4); font: var(--text-body); }
 .stylist-note { margin: 0 0 var(--space-5); padding: var(--space-4); background: var(--color-card); border-radius: var(--radius-s); white-space: pre-wrap; }
 .stylist-note b { font-weight: 500; display: block; margin-bottom: var(--space-1); }
-.app[data-scene="sent"] .progress, .app[data-scene="stylist"] .progress, .app[data-scene="rituel"] .progress, .app[data-scene="finish"] .progress { opacity: 0; }
+.app[data-scene="sent"] .progress, .app[data-scene="stylist"] .progress, .app[data-scene="routine"] .progress, .app[data-scene="finish"] .progress { opacity: 0; }
 @media (max-width: 860px) {
   .app[data-scene="sent"] .panel, .app[data-scene="stylist"] .panel, .app[data-scene="habits"] .panel { height: 60svh; }
   .app[data-scene="sent"] .stage, .app[data-scene="stylist"] .stage, .app[data-scene="habits"] .stage { height: 44svh; }

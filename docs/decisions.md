@@ -1,0 +1,83 @@
+# Decision log
+
+This log records what was decided on Strand Lab, when and why. Decisions that were later reversed stay in the log, marked as superseded, so the reasoning is not lost. Newest entries are at the bottom.
+
+## 1. Take the project over from the first build (11 December 2026)
+
+The first version was built by OpenAI Dots in three commits over 13 minutes. It was a single 50-line HTML file with all CSS minified onto one line. The hair was about 150 SVG curves forming one S-shaped ribbon, and the only interaction was three oil amounts times three hair thicknesses. Its README described an earlier version that had already been replaced.
+
+Decision: rebuild from scratch, keeping three good parts of the first build: accessible pressed-state buttons, support for reduced motion, and careful wording that Genesis reduces breakage rather than growing hair.
+
+## 2. Pull requests and CI before any change reaches the live site (12 December 2026)
+
+Context: an earlier agent had overwritten the owner's main site by deploying to the wrong repository.
+
+Decision: every change goes through a branch, a pull request and CI (lint, HTML validation, payload budget, Playwright on three browser profiles, axe). The agent merges on green. Nothing is pushed directly to `main`, and no other repository is touched.
+
+## 3. A real-time hair renderer, without a framework (12 December 2026)
+
+Decision: write the renderer directly in WebGL2 instead of using three.js, to keep the page small and give full control of the hair shading. Simulate a small number of guide strands and draw thousands of rendered strands blended from them. Keep the site static with no build step.
+
+Status: the renderer turned out to be the part people respond to most, as the owner put it, letting people play with their hair and see how it moves.
+
+## 4. Product content only from kerastase.com.au (12 December 2026)
+
+Decision: product names, directions, amounts and claims come only from the Australian Kérastase site, with a source URL recorded for each product. Where the site gives no directions, the app says to follow the label.
+
+Details:
+- The Discipline range is not sold on the Australian site, so frizz maps to Gloss Absolu, which the Australian site describes as anti-frizz.
+- Genesis is described as reducing hair fall from breakage. Its published breakage figure is for the shampoo, mask and serum used together.
+
+## 5. Independent, not a copy of the brand (12 December 2026)
+
+Decision: name products descriptively and link to the official pages, but do not use the Kérastase logo, wordmark, product photography or replicas of its packaging, and show that the project is not affiliated. The hair render is the main image instead of product photography.
+
+## 6. Parisian salon voice and editorial design (12 December 2026)
+
+Superseded by decision 8.
+
+The first full version used a "Parisian salon, light touch" voice with French step names, a Didone display face, italic words in headlines, small uppercase labels above each heading and a cream palette.
+
+## 7. Make the oil's effect visible (12 December 2026)
+
+Context: the owner could not see any change when working oil through the hair. Rendering the same hair at 0, 0.5 and 1 drop showed three almost identical images, because the light in the oil step put the highlight off the lengths.
+
+Decision: in the oil step, light the lengths and drift the light slowly, show unoiled hair as matte, and make oil add strong gloss, a deeper colour and more weight. Add an unbranded pump bottle (one press is one drop) and a "Hold to see without oil" control.
+
+## 8. Remove the patterns that read as AI-generated (12 December 2026)
+
+Context: the owner said the first full version read as generic AI work.
+
+Decision: check the copy and design against Wikipedia's "Signs of AI writing" and Impeccable's catalogue of AI design tells, and remove what matched. That meant removing uppercase labels above headings, numbered section markers, italic words in headlines, French step names and poetic headlines, arrows on every button, em dashes, semicolons and one-line aphorisms, the cream palette, and the bordered and shadowed card. Headings now say plainly what each screen asks.
+
+The same rules apply to documents and are recorded in [AGENTS.md](../AGENTS.md).
+
+The visual identity was left as a neutral placeholder for the project's designer, Emma, to set.
+
+## 9. The stylist prescribes, the app does not (12 December 2026)
+
+Context: the owner realised that an app which reads the client's hair and picks products does the stylist's job. In a salon that sells Kérastase, the recommendation is the stylist's expertise, her way of showing care and a share of her income.
+
+Decision: the client describes her hair and sends a summary. The stylist builds the routine and sends it back under her own name. The routine logic now only fills in a starting template for the stylist to edit. The client never receives a recommendation from the app itself.
+
+The pattern may suit other services where customers plan before they buy, such as renovations. It is noted, not pursued.
+
+## 10. Agent instructions and documentation in every pull request (12 December 2026)
+
+Context: documentation had drifted behind the code after quick fixes.
+
+Decision: add [AGENTS.md](../AGENTS.md) as the single set of instructions for any coding agent, with small pointer files for Claude (`CLAUDE.md`) and GitHub Copilot (`.github/copilot-instructions.md`). Add a pull request template with a docs checkbox. Replace the weekend `PLAN.md` with this log and [architecture.md](architecture.md). Remove dead code left over from earlier decisions (French step names, unused tokens and styles) and rename internal identifiers that still used the old wording.
+
+## 11. Content-hashed assets (12 December 2026)
+
+Context: shortly after the stylist-led deploy, the Continue button did nothing on Brodie's phone. The deployed code worked. The browser had mixed cached and new files, because GitHub Pages lets browsers cache files for 10 minutes.
+
+Decision: stamp every stylesheet and module with a content hash, using an import map for modules, and fail CI if the hashes are stale. This keeps the site static with no build step. See [architecture.md](architecture.md#caching-and-asset-hashes).
+
+## Open questions
+
+- The visual identity: typefaces, palette and the treatment of the hair stage. Owner: Emma.
+- Whether the stylist's routine builder fits into a busy day. To test with Jel at Kell & Co. Hair Professionals.
+- Saving state between visits, and whether notes should travel in links once real clients use the app.
+- Performance on real phones, especially iOS Safari.
+- Pricing for salons. Untested.

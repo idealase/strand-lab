@@ -19,18 +19,13 @@
   /* colour / accent */
   --color-gold: #b38b4d;
   --color-gold-deep: #7a5626;
-  --color-gold-soft: #e7d4ad;
-  --color-glow: #fff6e4;
   --color-alert: #8c3b2a;
 
   /* type */
   --font-display: "Bodoni Moda", "Didot", "Bodoni 72", "Times New Roman", serif;
   --font-ui: "Jost", "Futura", "Avenir Next", system-ui, sans-serif;
-  --text-eyebrow: 500 0.72rem/1.3 var(--font-ui);
   --text-body: 400 1rem/1.55 var(--font-ui);
   --text-small: 400 0.84rem/1.45 var(--font-ui);
-  --tracking-eyebrow: 0.22em;
-  --display-xl: clamp(2.5rem, 4.6vw + 0.6rem, 4.4rem);
   --display-l: clamp(2rem, 2.8vw + 0.8rem, 3.1rem);
   --display-m: clamp(1.25rem, 0.8vw + 0.9rem, 1.55rem);
 
@@ -43,11 +38,9 @@
 
   /* elevation */
   --shadow-sheet: 0 -18px 48px -24px rgb(60 38 20 / 0.35);
-  --shadow-card: 0 18px 40px -28px rgb(60 38 20 / 0.45);
 
   /* motion: long, damped, no bounce */
   --ease-out: cubic-bezier(0.2, 0.7, 0.1, 1);
-  --ease-in-out: cubic-bezier(0.65, 0, 0.25, 1);
   --dur-quick: 220ms;
   --dur-scene: 720ms;
   --dur-slow: 1100ms;
