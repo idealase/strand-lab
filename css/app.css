@@ -259,8 +259,8 @@ legend { padding: 0; }
     transition: height var(--dur-scene) var(--ease-out);
   }
   .panel::before { content: ""; position: sticky; top: 0; display: block; width: 36px; height: 4px; margin: 10px auto -4px; border-radius: 2px; background: var(--color-line-strong); flex: none; z-index: 1; }
-  .app[data-scene="rituel"] .panel, .app[data-scene="carte"] .panel { height: calc(60svh); }
-  .app[data-scene="rituel"] .stage, .app[data-scene="carte"] .stage { height: 44svh; }
+  .app[data-scene="rituel"] .panel, .app[data-scene="sent"] .panel { height: calc(60svh); }
+  .app[data-scene="rituel"] .stage, .app[data-scene="sent"] .stage { height: 44svh; }
   .app[data-scene="accueil"] .panel { height: calc(40svh + var(--space-6)); }
   .stage { transition: height var(--dur-scene) var(--ease-out); }
   .scene { justify-content: flex-start; padding: var(--space-5) var(--space-5) 0; }
@@ -291,4 +291,30 @@ legend { padding: 0; }
 }
 @media (min-width: 861px) and (max-height: 760px) {
   .scene { padding-top: var(--space-6); justify-content: flex-start; }
+}
+
+/* ---------- habits, brief, stylist editor ---------- */
+fieldset.spaced { margin-top: var(--space-5); }
+.note-field input[type="text"] { border: 1px solid var(--color-line-strong); border-radius: var(--radius-s); background: var(--color-paper); padding: var(--space-3); font: var(--text-body); }
+.btn-link { background: none; border: 0; padding: 0; font: inherit; color: var(--color-ink); text-decoration: underline; cursor: pointer; }
+.demo { margin-top: var(--space-4); }
+.section-title { font: 500 1rem/1.3 var(--font-ui); margin: var(--space-6) 0 var(--space-3); }
+.editor { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); counter-reset: e; }
+.editor li { counter-increment: e; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4); border: 1px solid var(--color-line); border-radius: var(--radius-s); background: var(--color-paper); }
+.editor .what { font: var(--text-small); }
+.editor .what b { display: block; font-weight: 500; font-size: 0.95rem; color: var(--color-ink); }
+.editor .what span { color: var(--color-muted); }
+.editor .ctrls { display: flex; gap: 4px; }
+.editor .ctrls button { width: 34px; height: 34px; border-radius: var(--radius-s); border: 1px solid var(--color-line); background: transparent; cursor: pointer; font: 400 0.95rem/1 var(--font-ui); color: var(--color-ink-soft); }
+.editor .ctrls button:hover { border-color: var(--color-ink); color: var(--color-ink); }
+.editor .ctrls button:disabled { opacity: 0.3; cursor: default; }
+.editor .empty { color: var(--color-muted); font: var(--text-small); border-style: dashed; display: block; }
+.add-row { display: flex; gap: var(--space-2); margin-top: var(--space-3); }
+.add-row select { flex: 1; min-width: 0; min-height: 52px; border: 1px solid var(--color-line-strong); border-radius: var(--radius-pill); background: var(--color-paper); padding: 0 var(--space-4); font: var(--text-body); }
+.stylist-note { margin: 0 0 var(--space-5); padding: var(--space-4); background: var(--color-card); border-radius: var(--radius-s); white-space: pre-wrap; }
+.stylist-note b { font-weight: 500; display: block; margin-bottom: var(--space-1); }
+.app[data-scene="sent"] .progress, .app[data-scene="stylist"] .progress, .app[data-scene="rituel"] .progress, .app[data-scene="finish"] .progress { opacity: 0; }
+@media (max-width: 860px) {
+  .app[data-scene="sent"] .panel, .app[data-scene="stylist"] .panel, .app[data-scene="habits"] .panel { height: 60svh; }
+  .app[data-scene="sent"] .stage, .app[data-scene="stylist"] .stage, .app[data-scene="habits"] .stage { height: 44svh; }
 }

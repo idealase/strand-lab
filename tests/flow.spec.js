@@ -9,13 +9,14 @@ const axeClean = async (page) => {
 // Reduced motion: no mid-animation opacity for axe to measure, and it exercises that path.
 test.use({ reducedMotion: 'reduce' });
 
-test('a full ritual, then the stylist link', async ({ page }) => {
+test('client brief → stylist builds routine → client receives it', async ({ page }) => {
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
+
+  // 1. Client describes her hair. No products are suggested to her.
   await page.goto('/?tier=0&frames=8');
   await page.getByRole('button', { name: /^Start$/ }).click();
   await expect(page.getByRole('heading', { name: /what colour is your hair/i })).toBeVisible();
-
   await page.locator('label:has(input[value="copper"])').click();
   await page.locator('label:has(input[value="coloured"])').click();
   await page.locator('.scene[data-scene="shade"] [data-go]').click();
@@ -23,38 +24,60 @@ test('a full ritual, then the stylist link', async ({ page }) => {
   await page.locator('.scene[data-scene="pattern"] [data-go]').click();
   await page.locator('label:has(input[value="fine"])').click();
   await page.locator('.scene[data-scene="texture"] [data-go]').click();
-
-  const compose = page.getByRole('button', { name: /See my routine/ });
-  await expect(compose).toBeDisabled();
+  const next = page.locator('#to-rituel');
+  await expect(next).toBeDisabled();
   await page.locator('label:has(input[value="frizz"])').click();
-  await expect(compose).toBeEnabled();
-  await compose.click();
-
-  const steps = page.locator('#steps > li');
-  await expect(steps.first()).toContainText('Curl Manifesto');
-  await expect(steps.last()).toContainText('Elixir Ultime');
-  expect(await steps.count()).toBeGreaterThanOrEqual(4);
+  await next.click();
+  await expect(page.getByRole('heading', { name: /how do you look after your hair/i })).toBeVisible();
+  await page.locator('label:has(input[value="daily"])').click();
+  await page.locator('#current').fill('Supermarket shampoo');
+  await page.locator('#note').fill('Growing it out.');
+  await page.getByRole('button', { name: /^Review$/ }).click();
+  await expect(page.getByRole('heading', { name: /send this to your stylist/i })).toBeVisible();
+  await expect(page.locator('#brief')).toContainText('Copper, coloured');
+  await expect(page.locator('#brief')).toContainText('Daily');
+  await expect(page.locator('#brief')).not.toContainText('Curl Manifesto');
   expect(await axeClean(page)).toEqual([]);
 
-  await page.getByRole('button', { name: /Try the finishing oil/ }).click();
+  // 2. The stylist opens the client's link and builds the routine.
+  const brief = await page.evaluate(() => window.strandLab.briefURL);
+  await page.goto(brief.replace('?', '?tier=0&frames=8&'));
+  await expect(page.getByRole('heading', { name: /client hair summary/i })).toBeVisible();
+  await expect(page.locator('#stylist-brief')).toContainText('Supermarket shampoo');
+  const rows = page.locator('#editor > li');
+  const before = await rows.count();
+  expect(before).toBeGreaterThanOrEqual(3);
+  await rows.first().getByRole('button', { name: /^Remove/ }).click();
+  await expect(rows).toHaveCount(before - 1);
+  await page.locator('#add-product').selectOption('nutritiveNight');
+  await page.getByRole('button', { name: /^Add$/ }).click();
+  await expect(rows).toHaveCount(before);
+  await page.locator('#stylist-name').fill('Jel');
+  await page.locator('#stylist-note').fill('See you on the 20th.');
+  expect(await axeClean(page)).toEqual([]);
+
+  // 3. The client opens the stylist's link.
+  const routine = await page.evaluate(() => window.strandLab.routineURL);
+  await page.goto(routine.replace('?', '?tier=0&frames=8&'));
+  await expect(page.getByRole('heading', { name: /your routine from jel/i })).toBeVisible();
+  await expect(page.locator('#stylist-message')).toContainText('See you on the 20th.');
+  await expect(page.locator('#steps > li')).toHaveCount(before);
+  await expect(page.locator('#steps')).toContainText('Nutritive Magic 8H Night Serum');
+  expect(await axeClean(page)).toEqual([]);
+
+  await page.getByRole('button', { name: /try the finishing oil/i }).click();
   await page.locator('#drop').focus();
   await page.keyboard.press('Enter');
   await expect(page.locator('#drops')).toHaveText('1');
   expect(await axeClean(page)).toEqual([]);
-
-  await page.getByRole('button', { name: /See my summary/ }).click();
-  await expect(page.locator('#carte')).toContainText('Frizz');
-  await page.locator('#note').fill('Growing it out.');
-  await expect(page.locator('#carte')).toContainText('Growing it out.');
-  expect(await axeClean(page)).toEqual([]);
-
-  // The link a stylist opens shows the same card.
-  const url = await page.evaluate(() => window.strandLab.shareURL);
-  await page.goto(url.replace(/\?/, '?tier=0&frames=8&'));
-  await expect(page.getByRole('heading', { name: /shared with you/i })).toBeVisible();
-  await expect(page.locator('#carte')).toContainText('Copper, coloured');
-  await expect(page.locator('#carte')).toContainText('Growing it out.');
   expect(errors).toEqual([]);
+});
+
+test('demo shortcuts show both sides', async ({ page }) => {
+  await page.goto('/?tier=0&frames=8&v=brief&shade=noir&c=natural&fall=straight&feel=thick&wish=shine&time=5&heat=rarely');
+  await expect(page.getByRole('heading', { name: /client hair summary/i })).toBeVisible();
+  await page.getByRole('button', { name: /see what the client receives/i }).click();
+  await expect(page.getByRole('heading', { name: /your routine from your stylist/i })).toBeVisible();
 });
 
 test('browser back returns to the previous step', async ({ page }) => {

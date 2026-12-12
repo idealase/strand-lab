@@ -25,7 +25,7 @@
         <li data-for="pattern"><span class="sr-only">Step 2, pattern: </span>2</li>
         <li data-for="texture"><span class="sr-only">Step 3, thickness: </span>3</li>
         <li data-for="concern"><span class="sr-only">Step 4, goal: </span>4</li>
-        <li data-for="rituel"><span class="sr-only">Step 5, routine: </span>5</li>
+        <li data-for="habits"><span class="sr-only">Step 5, your routine now: </span>5</li>
       </ol>
     </header>
     <p class="hint" id="hint">Move your finger over the hair to move the light</p>
@@ -34,8 +34,8 @@
   <main class="panel" id="panel">
     <!-- Accueil -->
     <section class="scene" data-scene="accueil" aria-labelledby="t-accueil">
-      <h1 id="t-accueil" tabindex="-1">Understand your hair before your next salon visit</h1>
-      <p class="lede">Describe your hair and what you would like to improve. You get a product routine, can try the finishing oil on the hair shown here, and finish with a summary to show your stylist.</p>
+      <h1 id="t-accueil" tabindex="-1">Tell your stylist about your hair before your next visit</h1>
+      <p class="lede">Describe your hair and what you would like to change, and see it on the hair shown here. Then send it to your stylist, who will reply with products and a routine chosen for you.</p>
       <div class="actions">
         <button class="btn btn-primary" type="button" data-go="shade">Start</button>
         <span class="fine" style="margin:0">About two minutes. No account needed.</span>
@@ -122,24 +122,97 @@
       </fieldset>
       <div class="actions">
         <button class="btn btn-text" type="button" data-back>Back</button>
-        <button class="btn btn-primary" type="button" data-go="rituel" id="to-rituel" disabled>See my routine</button>
+        <button class="btn btn-primary" type="button" data-go="habits" id="to-rituel" disabled>Continue</button>
       </div>
     </section>
 
-    <!-- Routine -->
+    <!-- Habits -->
+    <section class="scene" data-scene="habits" aria-labelledby="t-habits" hidden>
+      <h2 id="t-habits" tabindex="-1">How do you look after your hair now?</h2>
+      <fieldset>
+        <legend class="group-label">Time spent on your hair most mornings</legend>
+        <div class="segmented">
+          <label class="choice"><input type="radio" name="time" value="5"><span class="face">Under 5 min</span></label>
+          <label class="choice"><input type="radio" name="time" value="15" checked><span class="face">5 to 15 min</span></label>
+          <label class="choice"><input type="radio" name="time" value="30"><span class="face">Over 15 min</span></label>
+        </div>
+      </fieldset>
+      <fieldset class="spaced">
+        <legend class="group-label">Heat styling (dryer, straightener, curling iron)</legend>
+        <div class="segmented">
+          <label class="choice"><input type="radio" name="heat" value="rarely"><span class="face">Rarely</span></label>
+          <label class="choice"><input type="radio" name="heat" value="weekly" checked><span class="face">Weekly</span></label>
+          <label class="choice"><input type="radio" name="heat" value="daily"><span class="face">Daily</span></label>
+        </div>
+      </fieldset>
+      <label class="note-field">
+        <span class="group-label">Products you use now (optional)</span>
+        <input type="text" id="current" maxlength="120" autocomplete="off" placeholder="For example: supermarket shampoo, a hair oil">
+      </label>
+      <label class="note-field">
+        <span class="group-label">Anything else for your stylist (optional)</span>
+        <textarea id="note" maxlength="280" placeholder="For example: growing it out, open to a gloss treatment"></textarea>
+      </label>
+      <div class="actions">
+        <button class="btn btn-text" type="button" data-back>Back</button>
+        <button class="btn btn-primary" type="button" data-go="sent">Review</button>
+      </div>
+    </section>
+
+    <!-- Sent: the client's brief -->
+    <section class="scene" data-scene="sent" aria-labelledby="t-sent" hidden>
+      <h2 id="t-sent" tabindex="-1">Send this to your stylist</h2>
+      <p class="lede">Your stylist looks at this before your appointment and replies with products and a routine chosen for your hair.</p>
+      <article class="carte" id="brief" aria-label="Your hair summary"></article>
+      <div class="actions">
+        <button class="btn btn-primary" type="button" id="share">Send to stylist</button>
+        <button class="btn btn-ghost" type="button" id="copy">Copy link</button>
+      </div>
+      <p class="fine demo">Trying the demo? <button class="btn-link" type="button" id="to-stylist">See what the stylist sees</button></p>
+    </section>
+
+    <!-- Stylist: build the routine -->
+    <section class="scene" data-scene="stylist" aria-labelledby="t-stylist" hidden>
+      <h2 id="t-stylist" tabindex="-1">Client hair summary</h2>
+      <p class="lede">The hair shown matches the client's answers. Build their routine below. A starting point from their answers is filled in, and you can change every step.</p>
+      <article class="carte" id="stylist-brief" aria-label="Client hair summary"></article>
+      <h3 class="section-title">Routine</h3>
+      <ol class="editor" id="editor" aria-label="Routine steps"></ol>
+      <div class="add-row">
+        <label class="sr-only" for="add-product">Add a product</label>
+        <select id="add-product"></select>
+        <button class="btn btn-ghost" type="button" id="add">Add</button>
+      </div>
+      <label class="note-field">
+        <span class="group-label">Your name</span>
+        <input type="text" id="stylist-name" maxlength="40" autocomplete="off" placeholder="For example: Jel at Kell &amp; Co.">
+      </label>
+      <label class="note-field">
+        <span class="group-label">Note for the client (optional)</span>
+        <textarea id="stylist-note" maxlength="400" placeholder="For example: let's do a gloss at your next visit"></textarea>
+      </label>
+      <div class="actions">
+        <button class="btn btn-primary" type="button" id="send-routine">Send to client</button>
+        <button class="btn btn-ghost" type="button" id="copy-routine">Copy link</button>
+      </div>
+      <p class="fine demo">Trying the demo? <button class="btn-link" type="button" id="to-client">See what the client receives</button></p>
+    </section>
+
+    <!-- Routine received from the stylist -->
     <section class="scene" data-scene="rituel" aria-labelledby="t-rituel" hidden>
       <h2 id="t-rituel" tabindex="-1">Your routine</h2>
       <p class="profile" id="profile"></p>
-      <ol class="steps" id="steps" aria-label="Ritual steps, in order"></ol>
+      <p class="stylist-note" id="stylist-message" hidden></p>
+      <ol class="steps" id="steps" aria-label="Routine steps, in order"></ol>
       <div class="carousel-nav">
         <button class="nav-btn" type="button" id="prev" aria-label="Previous step">←</button>
         <div class="dots" id="dots" aria-hidden="true"></div>
         <button class="nav-btn" type="button" id="next" aria-label="Next step">→</button>
       </div>
-      <p class="fine">Directions are taken from kerastase.com.au. Where the site gives none, follow the product label.</p>
+      <p class="fine">Directions are taken from kerastase.com.au. Where the site gives none, follow the product label or ask your stylist.</p>
       <div class="actions">
-        <button class="btn btn-text" type="button" data-back>Back</button>
-        <button class="btn btn-primary" type="button" data-go="finish">Try the finishing oil</button>
+        <button class="btn btn-primary" type="button" data-go="finish" id="to-finish">Try the finishing oil</button>
+        <button class="btn btn-text" type="button" id="again">Start my own</button>
       </div>
     </section>
 
@@ -190,26 +263,10 @@
         </div>
       </fieldset>
       <div class="actions">
-        <button class="btn btn-text" type="button" data-back>Back</button>
-        <button class="btn btn-primary" type="button" data-go="carte">See my summary</button>
+        <button class="btn btn-primary" type="button" data-go="rituel">Back to my routine</button>
       </div>
     </section>
 
-    <!-- Carte -->
-    <section class="scene" data-scene="carte" aria-labelledby="t-carte" hidden>
-      <h2 id="t-carte" tabindex="-1">Summary for your stylist</h2>
-      <p class="lede" id="carte-lede">Show this at your appointment or send the link ahead. It lists your hair type, your goal and the routine.</p>
-      <article class="carte" id="carte" aria-label="Ritual card"></article>
-      <label class="note-field">
-        <span class="group-label">Note for your stylist (optional)</span>
-        <textarea id="note" maxlength="280" placeholder="For example: growing it out, open to a gloss treatment"></textarea>
-      </label>
-      <div class="actions">
-        <button class="btn btn-primary" type="button" id="share">Send to my stylist</button>
-        <button class="btn btn-ghost" type="button" id="copy">Copy link</button>
-        <button class="btn btn-text" type="button" id="again">Start again</button>
-      </div>
-    </section>
   </main>
 </div>
 <p class="sr-only" aria-live="polite" id="live"></p>
