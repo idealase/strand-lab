@@ -10,6 +10,7 @@ const axeClean = async (page) => {
 test.use({ reducedMotion: 'reduce' });
 
 test('client brief → stylist builds routine → client receives it', async ({ page }) => {
+  test.setTimeout(150_000); // three page loads with software WebGL on CI
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
 
@@ -71,6 +72,15 @@ test('client brief → stylist builds routine → client receives it', async ({ 
   await expect(page.locator('#drops')).toHaveText('1');
   expect(await axeClean(page)).toEqual([]);
   expect(errors).toEqual([]);
+});
+
+test('the oil step is offered only when the routine includes the oil', async ({ page }) => {
+  const base = '/?tier=0&frames=8&v=routine&shade=noir&c=natural&fall=straight&feel=thick&wish=shine&time=5&heat=rarely';
+  await page.goto(`${base}&r=glossShampoo,glossConditioner`);
+  await expect(page.getByRole('heading', { name: /your routine from your stylist/i })).toBeVisible();
+  await expect(page.getByRole('button', { name: /try the finishing oil/i })).toBeHidden();
+  await page.goto(`${base}&r=glossShampoo,elixir`);
+  await expect(page.getByRole('button', { name: /try the finishing oil/i })).toBeVisible();
 });
 
 test('demo shortcuts show both sides', async ({ page }) => {
