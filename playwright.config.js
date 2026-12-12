@@ -6,6 +6,7 @@ const gl = { launchOptions: { ...(local.launchOptions || {}), args: ['--use-angl
 
 export default defineConfig({
   testDir: 'tests',
+  testIgnore: 'unit/**', // Node unit tests: npm run test:unit
   timeout: 45_000,
   fullyParallel: true,
   retries: process.env.CI ? 1 : 0,

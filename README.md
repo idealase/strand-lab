@@ -50,11 +50,13 @@ The hair renderer has its own test page at http://localhost:4173/lab/renderer.ht
 | `index.html` | Markup for every screen |
 | `css/tokens.css` | Colours, type, spacing and motion, named to map onto Figma variables |
 | `css/app.css` | Layout and components |
-| `js/app.js` | Screen flow, state, links between client and stylist, routine builder, oil step |
+| `js/app.js` | Screen flow, state, links between client and stylist, routine builder |
 | `js/content.js` | Products and directions sourced from kerastase.com.au, goals, and the stylist's starting template |
-| `js/hair/` | The WebGL2 hair renderer and its physics |
-| `lab/renderer.html` | Test page for the renderer |
-| `tests/` | Playwright tests |
+| `js/engine/` | The WebGL2 hair engine and its physics, used only through `js/engine/index.js` |
+| `js/data/looks.js` | Shade, pattern and thickness presets for the engine |
+| `js/practice/oil.js` | The oil practice step |
+| `lab/renderer.html` | Test page for the hair engine |
+| `tests/` | Playwright tests, and Node unit tests for the physics in `tests/unit/` |
 | `scripts/` | Local server, asset hash stamping and payload budget check |
 | `assets/` | Fonts (OFL licensed), the fallback image and the favicon |
 | `docs/` | Architecture and decision log |

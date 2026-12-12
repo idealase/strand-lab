@@ -21,7 +21,8 @@ The app must never recommend products to the client by itself. The stylist's rec
 npm ci
 npm run serve      # http://localhost:4173
 npm run stamp      # after changing any CSS or JS: update the content hashes in index.html
-npm run check      # lint, HTML validation, hash check, payload budget, Playwright tests
+npm run check      # lint, types, HTML validation, hash check, budget, unit tests, Playwright tests
+npm run test:unit  # physics and look tests in Node, a few seconds
 LOCAL_CHROME=/usr/bin/google-chrome npm test   # if the Playwright browser download is blocked
 ```
 
@@ -48,6 +49,7 @@ Stale docs count as a defect. Check the docs before marking a pull request ready
 - Static site with no build step. ES modules, readable CSS, no frameworks. Keep shipped HTML, JS and CSS under the 250 KB budget (`npm run budget`).
 - Accessibility: every screen must pass axe with no serious or critical WCAG A or AA issues. Use real form controls under custom styling. Respect `prefers-reduced-motion`. Text colours come from `css/tokens.css`, which meet AA contrast.
 - Tests that load the page should use `?tier=0&frames=N` so software WebGL on CI does not starve the page. Run axe with reduced motion so it never measures text mid-fade.
+- The hair engine lives in `js/engine/`. It must not import anything from outside that folder, and other code imports it only through `js/engine/index.js`. ESLint enforces this. Bump `ENGINE_VERSION` and add a `js/engine/CHANGELOG.md` entry for any change to its API or look.
 - The hair renderer has a lab page at `/lab/renderer.html` for visual work. Check rendering changes there with screenshots before and after.
 - Golden images in `tests/golden.spec.js` guard the renderer's look. Never update them locally. If a change alters the hair on purpose, push a commit whose message contains `[update-goldens]` so CI regenerates them, then put the before and after images in the pull request.
 

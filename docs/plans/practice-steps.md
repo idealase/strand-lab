@@ -262,7 +262,7 @@ These are the measures that make the engine safe to carry through any redesign.
 | Product data | Every `directions` value has a kerastase.com.au source, no `visual` preset claims an outcome, every `practice.feedback` rule exists | Node |
 | Golden images | About 30 fixed scenes (each pattern and shade, oil at 0, 1 and 2, wet, foam, parting, serum) rendered with a manual clock, compared to committed baselines within a tolerance | Playwright, Chromium on Linux |
 | Practice steps | Each step played by its "Do it for me" path reaches the target, plus axe on each step screen | Playwright, all three browser profiles |
-| Performance | Physics step time in Node under 1 ms, frame time on the lab page recorded per tier | Node and a manual real-device checklist |
+| Performance | Physics step time in Node under 2 ms (0.85 ms measured on a two-core runner), frame time on the lab page recorded per tier | Node and a manual real-device checklist |
 
 Golden baselines are generated in CI's Linux container by a manually triggered workflow, never on a laptop, because software rendering differs slightly between platforms. Updating a baseline needs the before and after images in the pull request.
 
@@ -278,7 +278,7 @@ Visual presets are tuned on the lab page, which gains controls for every channel
 
 Each phase is one or more pull requests, merged on green CI, with docs updated in the same pull request.
 
-### Phase 0: lock down the engine (about 4 to 5 days, no visible change)
+### Phase 0: lock down the engine (done 12 December 2026, no visible change)
 
 - Move the engine into `js/engine/` behind the version 1 API. The app keeps working through a thin adapter.
 - Move look presets to `js/data/looks.js`. Move `concern`, `treated` and the palm supply out of the engine into the app and practice layers.
@@ -286,6 +286,8 @@ Each phase is one or more pull requests, merged on green CI, with docs updated i
 - Add JSDoc types and the `tsc` check, the import boundary rule, `node:test` physics and determinism tests, and the golden image workflow with baselines for today's looks.
 
 Acceptance: golden images of the current site match before and after the move. All existing tests pass. The engine imports nothing from outside its folder.
+
+Result: met. All ten golden scenes were byte-identical. The engine kept a single file for drawing (`hair-engine.js` and `render/shaders.js`) rather than the split shown in section 3. That split happens in Phase 1, when material channels change the shaders anyway. Measuring the physics showed a step took 2.7 ms, not under 1 ms. Replacing `Math.hypot` brought it to 0.85 ms with identical results.
 
 ### Phase 1: material channels and the palm tool (about 3 days)
 
