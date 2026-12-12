@@ -71,3 +71,23 @@ test('a fast sideways swipe flings the hair, a slow drag does not', async ({ pag
   await page.mouse.up();
   expect(await page.evaluate(() => window.hair.stats().swinging)).toBe(true);
 });
+
+test('an open parting exposes a narrow strip of scalp, and only there', async ({ page }) => {
+  await page.setViewportSize({ width: 480, height: 600 });
+  await page.goto('/lab/renderer.html?clock=manual&t=1&tier=0&hideui&view=scalp&parts=1');
+  await expect(page.locator('body[data-ready="true"]')).toHaveCount(1, { timeout: 60_000 });
+  const r = await page.evaluate(() => {
+    const box = document.getElementById('hair').getBoundingClientRect();
+    let scalp = 0, exposed = 0;
+    for (let x = 0; x < box.width; x += 2) {
+      const hit = window.hair.pickScalp(box.left + x, box.top + box.height * 0.4);
+      if (hit.kind === 'scalp') { scalp++; if (hit.exposed) exposed++; }
+    }
+    window.hair.setPartings([], { instant: true });
+    const closed = window.hair.pickScalp(box.left + box.width / 2, box.top + box.height * 0.4);
+    return { scalp, exposed, closedExposed: closed.exposed };
+  });
+  expect(r.exposed).toBeGreaterThan(0);
+  expect(r.exposed / r.scalp).toBeLessThan(0.15);
+  expect(r.closedExposed).toBe(false);
+});

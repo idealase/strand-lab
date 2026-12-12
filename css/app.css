@@ -84,6 +84,8 @@ h2 { font-size: var(--display-m); line-height: 1.2; font-family: var(--font-ui);
 h2:focus { outline: none; }
 .lede { color: var(--color-ink-soft); margin: 0 0 var(--space-6); max-width: 36ch; }
 .fine { font: var(--text-small); color: var(--color-muted); margin: var(--space-4) 0 0; }
+.label-says { font: var(--text-small); color: var(--color-muted); margin: var(--space-4) 0 0; }
+#fill { white-space: nowrap; align-self: center; }
 .fine a { color: var(--color-ink-soft); }
 
 /* ---------- buttons ---------- */
@@ -252,7 +254,7 @@ legend { padding: 0; }
   .app { grid-template-columns: 1fr; grid-template-rows: 1fr; }
   .app { --stage-h: 58svh; }
   .app[data-scene="routine"], .app[data-scene="sent"], .app[data-scene="stylist"], .app[data-scene="habits"] { --stage-h: 44svh; }
-  .app[data-scene="finish"] { --stage-h: 54svh; }
+  .app[data-scene="finish"], .app[data-scene="serum"] { --stage-h: 54svh; }
   .stage { position: absolute; inset: 0 0 auto; height: 100svh; }
   .bar { padding: var(--space-4) var(--space-5); }
   .wordmark { font-size: 1.15rem; }
@@ -278,8 +280,8 @@ legend { padding: 0; }
   .wish .face { padding: var(--space-3) var(--space-4); }
   .dispense { margin-bottom: var(--space-3); gap: var(--space-4); }
   .pump { width: 56px; height: 98px; }
-  .app[data-scene="finish"] .instructions { display: none; }
-  .app[data-scene="finish"] .panel { height: 50svh; }
+  .app[data-scene="finish"] .instructions, .app[data-scene="serum"] .instructions { display: none; }
+  .app[data-scene="finish"] .panel, .app[data-scene="serum"] .panel { height: 50svh; }
   .advice { min-height: 3.1em; margin-bottom: var(--space-3); }
   .gauge { gap: var(--space-2); }
   .days { margin-top: var(--space-2); }
@@ -315,7 +317,7 @@ fieldset.spaced { margin-top: var(--space-5); }
 .add-row select { flex: 1; min-width: 0; min-height: 52px; border: 1px solid var(--color-line-strong); border-radius: var(--radius-pill); background: var(--color-paper); padding: 0 var(--space-4); font: var(--text-body); }
 .stylist-note { margin: 0 0 var(--space-5); padding: var(--space-4); background: var(--color-card); border-radius: var(--radius-s); white-space: pre-wrap; }
 .stylist-note b { font-weight: 500; display: block; margin-bottom: var(--space-1); }
-.app[data-scene="sent"] .progress, .app[data-scene="stylist"] .progress, .app[data-scene="routine"] .progress, .app[data-scene="finish"] .progress { opacity: 0; }
+.app[data-scene="sent"] .progress, .app[data-scene="stylist"] .progress, .app[data-scene="routine"] .progress, .app[data-scene="finish"] .progress, .app[data-scene="serum"] .progress { opacity: 0; }
 @media (max-width: 860px) {
   .app[data-scene="sent"] .panel, .app[data-scene="stylist"] .panel, .app[data-scene="habits"] .panel { height: 60svh; }
 }

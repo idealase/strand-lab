@@ -8,7 +8,7 @@ export { pickGuidePoint } from './pick.js';
 
 /** Semantic version of the engine API and its rendered look. Bump on any change to
  *  either, record it in CHANGELOG.md, and regenerate golden images if the look changed. */
-export const ENGINE_VERSION = '2.1.0';
+export const ENGINE_VERSION = '2.2.0';
 
 /**
  * Numeric look parameters. All are tweened over about a second, unless set as instant.
@@ -37,6 +37,7 @@ export const ENGINE_VERSION = '2.1.0';
  * @property {number} [ragged]     how unevenly strands end, 0 (all one length) to about 0.3
  * @property {number} [puff]       how far textured hair stands away from the head
  * @property {number} [frame]      visible fraction of the canvas, from the top (see setFrame)
+ * @property {number[]} [skin]     linear colour of the scalp, seen only through partings
  */
 
 /**
@@ -80,6 +81,16 @@ export const ENGINE_VERSION = '2.1.0';
  * @property {number} [loosen]   waves and curls hang longer and looser
  */
 
+/**
+ * @typedef {object} ScalpPick
+ * @property {'scalp'|'none'} kind
+ * @property {boolean} [exposed]   true when an open parting shows the scalp there
+ * @property {number} [parting]    index of that parting, or -1
+ * @property {number[]} [point]
+ * @property {number} [az]         azimuth around the head, 0 at the back centre
+ * @property {number} [polar]      angle from the crown
+ */
+
 /** @typedef {'water'|'oil'|'film'|'foam'|'protect'} Channel */
 /** @typedef {'roots'|'lengths'|'all'} Region */
 
@@ -95,12 +106,19 @@ export const ENGINE_VERSION = '2.1.0';
 /**
  * @typedef {object} HairEngine
  * @property {(params: HairLook, options?: { instant?: string[] }) => void} setLook
- * @property {(name: 'portrait'|'lengths') => void} setView
- * @property {(mode: 'light'|'apply') => void} setMode   pointer moves the light, or strokes apply oil
+ * @property {(name: 'portrait'|'lengths'|'scalp') => void} setView
+ * @property {(mode: 'light'|'apply'|'tool') => void} setMode   pointer moves the light, strokes deposit from the brush, or a practice tool handles the pointer
  * @property {(fraction: number) => void} setFrame       frame the hair in the top fraction of the canvas
  * @property {(x: number, y: number) => void} setLight
  * @property {readonly string[]} channels                 CHANNELS
- * @property {(channel: Channel, def: { physical?: SubstancePhysical, visual?: SubstanceVisual }) => void} setSubstance
+ * @property {(list: { azimuth: number, width?: number }[], options?: { instant?: boolean }) => void} setPartings  up to four vertical partings; [] closes them
+ * @property {{ azimuth: number, width: number }[]} partings
+ * @property {(clientX: number, clientY: number) => ScalpPick} pickScalp   the scalp under a screen position, and whether a parting exposes it
+ * @property {(d: { at: number[]|ScalpPick, amount: number, radius?: number }) => number} depositScalp   serum on the scalp, returns units deposited
+ * @property {() => void} clearScalp
+ * @property {() => number} scalpTotal                    units on the scalp, fresh and absorbed
+ * @property {number} scalpPlaced                         units deposited since the last clearScalp
+ * @property {(channel: Channel|'serum', def: { physical?: SubstancePhysical|{ absorb?: number, fade?: number }, visual?: SubstanceVisual|{ sheen?: number } }) => void} setSubstance
  * @property {(channel: Channel, units: number, where?: 'lengths'|'all') => void} fill   set a channel directly (tests, stills, hair states)
  * @property {(channel?: Channel) => void} clear          one channel, or all
  * @property {(channel: Channel, where?: Region) => number} read    average units over a region

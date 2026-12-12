@@ -2,7 +2,7 @@
 
 Strand Lab is a mobile web app that connects a salon client with her stylist before an appointment. It is a working prototype for salons that sell professional hair products, built first around a Kérastase salon.
 
-The client describes her hair on real-time rendered hair that she can move and light, adds what she wants to change and how she looks after her hair now, and sends a summary to her stylist. The stylist opens the summary, builds a routine from the salon's products and sends it back under her own name. The client then sees that routine and can practise steps such as working oil through her hair.
+The client describes her hair on real-time rendered hair that she can move and light, adds what she wants to change and how she looks after her hair now, and sends a summary to her stylist. The stylist opens the summary, builds a routine from the salon's products and sends it back under her own name. The client then sees that routine and can practise steps on the rendered hair: working oil through the lengths, or placing a scalp serum along partings, section by section.
 
 The app does not recommend products to the client. The stylist keeps the expertise and the recommendation.
 
@@ -18,7 +18,7 @@ The same page serves three views, chosen by the link that opens it.
 | --- | --- | --- |
 | Client brief | The site address | The client picks colour, pattern and thickness, one goal, her morning routine, heat styling, current products and a note. She sends the summary by share sheet or link. The last screen explains that her stylist will reply with a routine she can open and try in the app. |
 | Stylist | The client's link (`?v=brief&…`) | The stylist sees the hair rendered from the client's answers and her summary. A routine is pre-filled from those answers and she can reorder, remove and add products, then add her name and a note. She sends a link back. |
-| Client routine | The stylist's link (`?v=routine&…`) | The client sees "Your routine from [stylist]" with the note and the steps. If the routine includes the oil, she can practise applying it on the rendered hair. |
+| Client routine | The stylist's link (`?v=routine&…`) | The client sees "Your routine from [stylist]" with the note and the steps. If the routine includes the oil or the Genesis scalp serum, she can practise applying it on the rendered hair. |
 
 Everything travels in the link. There is no server, database or account.
 
@@ -55,7 +55,7 @@ The hair renderer has its own test page at http://localhost:4173/lab/renderer.ht
 | `js/engine/` | The WebGL2 hair engine and its physics, used only through `js/engine/index.js` |
 | `js/data/looks.js` | Shade, pattern and thickness presets for the engine |
 | `js/data/substances.js` | How water and oil behave and look on the hair |
-| `js/practice/` | Practice steps: the oil step, and tools such as the palm in `tools/` |
+| `js/practice/` | Practice steps (oil, scalp serum) and their tools (palm, pipette) in `tools/` |
 | `lab/renderer.html` | Test page for the hair engine |
 | `tests/` | Playwright tests, and Node unit tests for the physics in `tests/unit/` |
 | `scripts/` | Local server, asset hash stamping, payload budget check and the engine benchmark |

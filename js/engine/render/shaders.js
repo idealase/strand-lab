@@ -29,6 +29,7 @@ layout(location=0) in uvec4 aGuides;
 layout(location=1) in vec4 aWeights;
 layout(location=2) in vec2 aOffset;
 layout(location=3) in vec4 aRand;   // x tone, y clump phase, z strand jitter, w flyaway (0/1)
+layout(location=4) in vec4 aRoot;   // xyz: this strand's root (guide roots are pinned, so it is constant), w: crown shift (0 for most strands)
 
 uniform sampler2D uPos, uTan, uNrm, uMatA;
 uniform mat4 uViewProj;
@@ -36,6 +37,14 @@ uniform vec3 uEye;
 uniform int uSegs, uRSegs;
 uniform float uWidth, uLayer, uSpread, uClump, uFrizz, uFly;
 uniform float uCurlAmp, uCurlFreq, uWaveAmp, uWaveFreq, uLen, uTime, uPuff, uRagged;
+// Partings: up to four vertical lines on the scalp, each an azimuth around the head (0 at the
+// back centre) and a half-width in world units. uPartOpen eases from 0 to 1 as they comb open.
+uniform int uNPart;
+uniform vec2 uPart[4];
+uniform float uPartOpen;
+float wrapPi(float a) { return a - 6.2831853 * floor((a + 3.14159265) / 6.2831853); }
+// Applied to (z, x): turns from +z towards +x by a, matching atan(x, z).
+mat2 rot2(float a) { float c = cos(a), s = sin(a); return mat2(c, s, -s, c); }
 ${RESP}
 uniform float uBare, uSpecExp;
 // Surface response, computed per vertex because substances vary only along a strand:
@@ -69,6 +78,12 @@ void main() {
     if (uMatOn) { vec2 fp = mix(texelFetch(uMatA, ivec2(i0, g), 0).xy, texelFetch(uMatA, ivec2(i0 + 1, g), 0).xy, fi); mA.w += fp.x * w; mB += fp.y * w; }
   }
   mA *= vec4(uChScale[0], uChScale[1], uChScale[2], uChScale[3]); mB *= uChScale[4];
+
+  vec3 R = aRoot.xyz;
+  bool parted = uNPart > 0 && uPartOpen > 0.0;
+  // The top row of guides starts a little below the crown. Some strands from that row root
+  // nearer the crown instead and fan out into the hair, so the top of the head is covered.
+  if (aRoot.w > 0.0) P += (vec3(0.0, 1.04, 0.0) - R) * aRoot.w * (1.0 - smoothstep(0.0, 0.28, t));
   T = normalize(T); N = normalize(N - T * dot(N, T)); vec3 B = cross(T, N);
   // Responses: amounts up to 1 unit (m1) and above it (m2), per channel. Unused channels have
   // zero coefficients and add exact zeros. Dry hair skips the block.
@@ -118,6 +133,30 @@ void main() {
   float puff = uPuff * max(1.0 - rRelax - xRelax, 0.0) * smoothstep(0.0, 0.55, t) * (1.0 - 0.35 * smoothstep(0.6, 1.0, t));
   P += N * (off.x + fly * 0.22 * t * t + puff * (0.75 + 0.5 * aOffset.x)) + B * off.y;
   vec3 Tc = normalize(T * uLen + N * dOff.x + B * dOff.y);
+
+  // Partings. Each strand keeps to the side of the line its root is on. Points on the scalp
+  // near the line turn around the head's vertical axis until they clear the half-width, and
+  // the hair beside the line compresses towards the section, as a comb leaves it. Lengths
+  // hanging below the head are left to fall together. Skipped entirely with no partings.
+  if (parted) {
+    float rootAz = atan(R.x, R.z);
+    float onHead = smoothstep(-0.75, -0.2, P.y);
+    float turn = 0.0;
+    for (int p = 0; p < 4; p++) {
+      if (p >= uNPart) break;
+      float rxz = max(length(P.xz), 0.3);
+      float hw = uPart[p].y / rxz;            // half-width as an angle at this radius
+      float range = hw + 0.16;                // how far either side the comb reaches
+      float side = wrapPi(rootAz - uPart[p].x) < 0.0 ? -1.0 : 1.0;
+      float d = wrapPi(atan(P.x, P.z) + turn - uPart[p].x);
+      float ds = max(side * d, 0.0);
+      if (ds < range) turn += side * (hw + ds * (range - hw) / range) - d;
+    }
+    turn *= uPartOpen * onHead;
+    // Rotate about the vertical axis. atan(x, z) grows from +z towards +x.
+    mat2 m = rot2(turn);
+    P.zx = m * P.zx; Tc.zx = m * Tc.zx; N.zx = m * N.zx;
+  }
 
   vec3 V = normalize(uEye - P);
   vec3 S = normalize(cross(Tc, V));
@@ -187,4 +226,69 @@ void main() {
 
   float alpha = (1.0 - smoothstep(mix(0.8, 0.9, uRaggedF), 1.0, vEnd) * 0.75) * (1.0 - smoothstep(0.7, 1.0, abs(vSide)) * 0.5);
   frag = vec4(col * alpha, alpha);
+}`;
+
+// The head, drawn under the hair only while a parting is open or something is on the scalp.
+// It is lit only inside partings: everywhere else it sits in the shadow of the hair.
+export const HEAD_VERT = /* glsl */ `#version 300 es
+precision highp float;
+layout(location=0) in vec2 aAzPolar;
+uniform mat4 uViewProj;
+out vec3 vP; out vec3 vN; out vec2 vAP;
+const vec3 HEAD = vec3(0.92, 1.04, 1.0);
+void main() {
+  vec3 d = vec3(sin(aAzPolar.y) * sin(aAzPolar.x), cos(aAzPolar.y), sin(aAzPolar.y) * cos(aAzPolar.x));
+  vP = d * HEAD * 0.994;           // just inside the hair roots, so they never flicker against it
+  vN = normalize(d / HEAD);
+  vAP = aAzPolar;
+  gl_Position = uViewProj * vec4(vP, 1.0);
+}`;
+
+export const HEAD_FRAG = /* glsl */ `#version 300 es
+precision highp float;
+precision highp int;
+in vec3 vP; in vec3 vN; in vec2 vAP;
+out vec4 frag;
+uniform vec3 uEye, uL1, uL1Col, uAmb, uSkin;
+uniform float uExposure, uSheen, uMaxPolar;
+uniform int uNPart;
+uniform vec2 uPart[4];
+uniform float uPartOpen;
+uniform sampler2D uScalp;   // r fresh, g absorbed, as amount per unit area
+float wrapPi(float a) { return a - 6.2831853 * floor((a + 3.14159265) / 6.2831853); }
+void main() {
+  vec3 N = normalize(vN), V = normalize(uEye - vP), L = normalize(uL1);
+  // How exposed this point is: 1 in the middle of an open parting, 0 under the hair.
+  float rxz = max(length(vP.xz), 0.3), open = 0.0;
+  for (int p = 0; p < 4; p++) {
+    if (p >= uNPart) break;
+    float d = abs(wrapPi(vAP.x - uPart[p].x)), hw = uPart[p].y / rxz;
+    open = max(open, 1.0 - smoothstep(0.35 * hw, 1.05 * hw, d));
+  }
+  open *= uPartOpen * smoothstep(1.95, 1.6, vAP.y);
+  // The head exists on screen only where a parting shows it. Everywhere else the hair is
+  // drawn exactly as without a head.
+  if (open < 0.02) discard;
+  float wrapDiffuse = clamp(dot(N, L) * 0.5 + 0.5, 0.0, 1.0);
+  vec3 col = uSkin * (uL1Col * 0.75 * wrapDiffuse + uAmb);
+  col *= mix(0.16, 1.0, open);     // the hair's shadow everywhere but the parting
+
+  // Serum: fresh liquid darkens the skin a little and catches a tight highlight; once
+  // absorbed it leaves only a faint sheen that fades.
+  vec2 s = texture(uScalp, vec2(vAP.x / 6.2831853 + 0.5, vAP.y / uMaxPolar)).rg;
+  float f = 1.0 - exp(-s.r * 0.6), a = 1.0 - exp(-s.g * 0.6);
+  col *= 1.0 - 0.3 * f;
+  vec3 H = normalize(L + V);
+  float nh = max(dot(N, H), 0.0), grazing = pow(1.0 - max(dot(N, V), 0.0), 3.0);
+  // A liquid film reflects the key light, the room's overhead light (a soft source above the
+  // viewer, so a wet line reads from any angle) and, at grazing angles, the bright room.
+  vec3 Hc = normalize(normalize(V + vec3(0.0, 1.4, 0.0)) + V);
+  float nc = max(dot(N, Hc), 0.0);
+  col += (uL1Col * (pow(nh, 60.0) * 1.3 * f + pow(nh, 24.0) * 0.12 * a)
+        + vec3(1.0, 0.97, 0.93) * (pow(nc, 50.0) * 0.7 * f + pow(nc, 16.0) * 0.08 * a)
+        + vec3(0.9) * grazing * 0.35 * f) * uSheen;
+
+  col *= uExposure;
+  col = (col * (2.51 * col + 0.03)) / (col * (2.43 * col + 0.59) + 0.14);
+  frag = vec4(pow(clamp(col, 0.0, 1.0), vec3(1.0 / 2.2)), 1.0);
 }`;

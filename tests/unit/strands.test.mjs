@@ -78,7 +78,8 @@ test('spreading oil along and between strands conserves it (within 0.1 percent o
   assert.ok(Math.abs(sim.total('oil') / before - 1) < 0.001, `before ${before}, after ${sim.total('oil')}`);
 });
 
-const wired = () => { const sim = make(); for (const [c, d] of Object.entries(SUBSTANCES)) sim.setPhysical(c, d.physical); return sim; };
+// Strand channels only: serum lives on the scalp (sim/scalp.js).
+const wired = () => { const sim = make(); for (const [c, d] of Object.entries(SUBSTANCES)) if (CHANNELS.includes(c)) sim.setPhysical(c, d.physical); return sim; };
 
 test('a deposit adds exactly the amount asked for, unless points are full', () => {
   const sim = wired(), i = (40 * sim.S + 14) * 3, at = [sim.pos[i], sim.pos[i + 1], sim.pos[i + 2]];

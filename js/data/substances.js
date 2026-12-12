@@ -26,6 +26,12 @@ export const SUBSTANCES = {
       coat: 1, excessClump: 0.15, excessRelax: 0.1, excessDarken: 0.18, greasy: 0, loosen: 0.3,
     },
   },
+  // Scalp serum. Fresh serum shows as liquid on the skin, then absorbs (time constant about
+  // 25 seconds, shortened from real life so the change is visible) and its sheen fades.
+  serum: {
+    physical: { absorb: 1 / 25, fade: 1 / 90 },
+    visual: { sheen: 1 },
+  },
 };
 
 /** Water levels for the hair states a practice step can ask for. */

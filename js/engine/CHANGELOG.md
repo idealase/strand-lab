@@ -2,6 +2,17 @@
 
 The engine's version is `ENGINE_VERSION` in `index.js`. Bump it for any change to the public API or to the rendered look, and regenerate the golden images when the look changes.
 
+## 2.2.0 (12 December 2026)
+
+Partings, the scalp and the crown. Golden images regenerated (the crown changed on purpose).
+
+- `setPartings`, `partings`: up to four vertical partings, drawn in the vertex shader, easing open and closed. Skipped while none is open.
+- The head is drawn under the hair only where a parting exposes it, with a skin shader and the look parameter `skin`.
+- Scalp substance map (`sim/scalp.js`) with serum that absorbs and fades. `depositScalp`, `clearScalp`, `scalpTotal`, `scalpPlaced`, `pickScalp`. `setSubstance('serum', ...)` sets its behaviour.
+- New view `scalp` and mode `tool`.
+- The crown is filled: some top-row strands root nearer the top of the head. Each strand's root is now an attribute.
+- Drawing speed within noise of 2.1.
+
 ## 2.1.0 (12 December 2026)
 
 Changes the look on purpose. Golden images regenerated.

@@ -23,7 +23,8 @@
   <label>Oil (drops, preview) <input name="oil" type="range" min="0" max="3" step="0.5" value="0"></label>
   <label>Water (0 dry, 1 damp, 1.8 wet) <input name="water" type="range" min="0" max="2" step="0.1" value="0"></label>
   <label>Mode <select name="mode"><option>light</option><option>apply</option></select></label>
-  <label>View <select name="view"><option>portrait</option><option>lengths</option></select></label>
+  <label>View <select name="view"><option>portrait</option><option>lengths</option><option>scalp</option></select></label>
+  <label>Partings <select name="parts"><option value="0">none</option><option value="1">centre back</option><option value="4">four sections</option></select></label>
   <div class="row"><button type="button" id="drop">+1 drop</button><button type="button" id="swish">Swish</button><button type="submit">Apply</button></div>
   <output id="stats">…</output>
 </form>
@@ -39,19 +40,27 @@
   const look = { shade: 'brunette', pattern: 'wavy', texture: 'medium', concern: null, treated: false, age: 0, apply: false, comparing: false };
   const oil = createOilPractice(hair, { capacity: () => TEXTURES[look.texture].capacity });
   window.hair = hair; window.oil = oil;
-  for (const k of ['shade', 'pattern', 'texture', 'view', 'mode']) if (q.get(k)) f[k].value = q.get(k);
+  for (const k of ['shade', 'pattern', 'texture', 'view', 'mode', 'parts']) if (q.get(k)) f[k].value = q.get(k);
   const sync = () => {
     Object.assign(look, { shade: f.shade.value, pattern: f.pattern.value, texture: f.texture.value, apply: f.mode.value === 'apply' });
     hair.setLook(lookParams(look));
     hair.setMode(f.mode.value); hair.setView(f.view.value);
   };
+  const PARTS = { 0: [], 1: [{ azimuth: 0 }], 4: [-0.6, -0.2, 0.2, 0.6].map((azimuth) => ({ azimuth })) };
+  const setParts = (instant) => hair.setPartings(PARTS[f.parts.value] || [], { instant });
   f.addEventListener('submit', (e) => { e.preventDefault(); sync(); });
-  f.addEventListener('change', (e) => { sync(); if (e.target.name === 'oil') oil.fill(Number(f.oil.value)); if (e.target.name === 'water') hair.fill('water', Number(f.water.value), 'all'); });
+  f.addEventListener('change', (e) => { sync(); if (e.target.name === 'oil') oil.fill(Number(f.oil.value)); if (e.target.name === 'water') hair.fill('water', Number(f.water.value), 'all'); if (e.target.name === 'parts') setParts(false); });
   document.getElementById('drop').addEventListener('click', () => oil.dispense(1));
   document.getElementById('swish').addEventListener('click', () => hair.swish());
   sync();
   if (q.get('oil')) { f.oil.value = q.get('oil'); oil.fill(Number(q.get('oil'))); }
   if (q.get('water')) { f.water.value = q.get('water'); hair.fill('water', Number(q.get('water')), 'all'); }
+  if (q.get('parts')) setParts(true);
+  // serum=N: N doses along each open parting, for stills (one dose is one unit here).
+  if (q.get('serum')) for (const p of hair.partings) for (let k = 0; k < 6; k++) {
+    const polar = 0.45 + k * 0.22, d = [Math.sin(polar) * Math.sin(p.azimuth), Math.cos(polar), Math.sin(polar) * Math.cos(p.azimuth)];
+    hair.depositScalp({ at: [d[0] * 0.92, d[1] * 1.04, d[2]], amount: Number(q.get('serum')) / 6, radius: 0.05 });
+  }
   if (q.has('hideui')) f.style.display = 'none';
   if (q.get('concern')) { look.concern = q.get('concern'); hair.setLook(lookParams(look)); }
   if (q.get('clock') === 'manual') {
