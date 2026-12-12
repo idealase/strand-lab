@@ -29,7 +29,7 @@ try {
   img.className = 'poster'; img.alt = ''; img.src = 'assets/poster.webp';
   $('#stage').prepend(img);
   const noop = () => {};
-  hair = { set: noop, setView: noop, setMode: noop, fillOil: noop, clearOil: noop, dispense: noop, swish: noop, autoApply: noop, on: () => noop, coverage: () => ({ lengths: 0, roots: 0, supply: 0, drops: 0 }) };
+  hair = { set: noop, setView: noop, setMode: noop, fillOil: noop, clearOil: noop, dispense: noop, swish: noop, autoApply: noop, compare: noop, on: () => noop, coverage: () => ({ lengths: 0, roots: 0, supply: 0, drops: 0 }) };
 }
 window.strandLab = { hair, state, get shareURL() { return shareURL(); } };
 
@@ -98,7 +98,8 @@ const enter = {
   concern() { hair.setView('portrait'); hair.set({ treated: false, age: 0 }); },
   rituel() { hair.setMode('light'); hair.setView('portrait'); renderRitual(); },
   finish(prev) {
-    hair.setMode('apply'); hair.setView('lengths'); hair.set({ treated: true, age: state.day });
+    // The oil step starts from the untreated hair so the oil's effect is the visible change.
+    hair.setMode('apply'); hair.setView('lengths'); hair.set({ treated: false, age: state.day });
     if (prev !== 'carte') resetOil();
   },
   carte() { hair.setMode('light'); hair.setView('portrait'); hair.set({ treated: true }); renderCard(); },
@@ -187,8 +188,9 @@ $('#next').addEventListener('click', () => scrollToStep(1));
 
 // ---------- finish: dispense and work the oil through ----------
 const dropBtn = $('#drop');
-let holdTimer = 0;
+let swished = false;
 function resetOil() {
+  swished = false;
   hair.clearOil();
   $('#drops').textContent = '0';
   const rec = DROPS[state.texture];
@@ -199,19 +201,28 @@ function resetOil() {
   advise(hair.coverage());
 }
 function dispense() {
+  // One press of the pump = one drop. Capped at four so the overdose is demonstrable but bounded.
+  if (hair.coverage().drops >= 4) return;
   hair.dispense(1);
   navigator.vibrate?.(10);
+  dropBtn.dataset.dispensed = 'false'; void dropBtn.offsetWidth; dropBtn.dataset.dispensed = 'true';
 }
-dropBtn.addEventListener('pointerdown', (e) => {
-  e.preventDefault();
-  dropBtn.dataset.holding = 'true'; dispense();
-  holdTimer = setInterval(() => { if (hair.coverage().drops < 4) dispense(); }, 900);
-});
-const endHold = () => { dropBtn.dataset.holding = 'false'; clearInterval(holdTimer); };
-dropBtn.addEventListener('pointerup', endHold);
-dropBtn.addEventListener('pointerleave', endHold);
-dropBtn.addEventListener('pointercancel', endHold);
-dropBtn.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) { e.preventDefault(); dispense(); } });
+dropBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); dropBtn.dataset.pressed = 'true'; dispense(); });
+const release = () => { dropBtn.dataset.pressed = 'false'; };
+dropBtn.addEventListener('pointerup', release);
+dropBtn.addEventListener('pointerleave', release);
+dropBtn.addEventListener('pointercancel', release);
+dropBtn.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) { e.preventDefault(); dropBtn.dataset.pressed = 'true'; dispense(); } });
+dropBtn.addEventListener('keyup', release);
+
+// Hold to compare with the hair as it was before oil.
+const cmp = $('#compare');
+const cmpOn = (e) => { e.preventDefault(); hair.compare?.(true); cmp.textContent = 'Showing without oil'; };
+const cmpOff = () => { hair.compare?.(false); cmp.textContent = 'Hold to see without oil'; };
+cmp.addEventListener('pointerdown', cmpOn);
+for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) cmp.addEventListener(ev, cmpOff);
+cmp.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) cmpOn(e); });
+cmp.addEventListener('keyup', cmpOff);
 $('#auto').addEventListener('click', () => {
   const c = hair.coverage();
   const want = DROPS[state.texture];
@@ -231,10 +242,10 @@ function advise(c) {
   const adv = $('#advice');
   let msg, tone = '';
   const fine = state.texture === 'fine';
-  if (c.drops === 0) { msg = 'Press and hold the drop button.'; set(0); }
+  if (c.drops === 0) { msg = 'Press the pump to put a drop of oil in your palm.'; set(0); }
   else if (c.roots > 0.35) { msg = 'Oil is reaching the roots, which makes hair look greasy. Keep to the mid-lengths and ends.'; tone = 'warn'; set(2); }
   else if (c.lengths > 1.3) { msg = fine ? 'This is more oil than fine hair can absorb. It will look flat and heavy.' : 'This is a lot of oil. The hair will start to look weighed down.'; tone = 'warn'; set(2); }
-  else if (c.lengths > 0.6) { msg = state.day ? 'By day three the hair is still smooth, with less shine.' : 'This is about the right amount for your hair.'; set(3); }
+  else if (c.lengths > 0.6) { msg = state.day ? 'By day three the hair is still smooth, with less shine.' : 'This is about the right amount for your hair. Hold the compare button to see the difference.'; set(3); if (!swished) { swished = true; hair.swish(); } }
   else if (c.lengths > 0.2) { msg = c.supply > 0.05 ? 'Some shine so far. Keep working it towards the ends.' : 'Some shine so far. Add another drop for more.'; set(1); }
   else { msg = 'Now drag down through the lengths of the hair.'; set(1); }
   if (adv.textContent !== msg) { adv.textContent = msg; adv.dataset.tone = tone; }

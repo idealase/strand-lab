@@ -71,12 +71,13 @@ export function createHair(canvas, opts = {}) {
   const P = {
     albedo: [...SHADES.brunette.albedo], tint: [...SHADES.brunette.tint], root: 0.75, tip: 1.25,
     rsegs: 36, puff: 0.06, curlAmp: 0, curlFreq: 0.8, waveAmp: 0.075, waveFreq: 0.62, frizz: 0.42, fly: 0.55, length: 4.1, volume: 0.4,
-    width: 1, spread: 0.15, clump: 0.18, specExp: 90, specStr: 0.55, exposure: 1.0, oilScale: 1,
+    width: 1, spread: 0.15, clump: 0.18, specExp: 90, specStr: 0.55, exposure: 1.0, oilScale: 1, bare: 1,
   };
   const T = structuredClone(P);
   const look = { shade: 'brunette', pattern: 'wavy', texture: 'medium', age: 0, concern: null, treated: false };
   const cam = { ...VIEWS.portrait }, camT = { ...VIEWS.portrait };
   const light = { x: -0.35, y: 0.15 }, lightT = { x: -0.35, y: 0.15 };
+  let comparing = false, mode = 'light';
   const parallax = { x: 0, y: 0 };
 
   function applyLook() {
@@ -94,7 +95,8 @@ export function createHair(canvas, opts = {}) {
     T.volume = clamp(pa.volume + tx.volume - flat * c, 0.08, 0.95);
     T.specExp = (look.shade === 'blonde' || look.shade === 'silver' ? 140 : 220) * (1 - 0.35 * dull * c);
     T.specStr = (look.shade === 'noir' ? 0.8 : 0.6) * (1 - dull * c) * (1 - 0.25 * look.age) * (look.treated ? 1.15 : 1);
-    T.oilScale = 1 - 0.42 * look.age;
+    T.oilScale = comparing ? 0 : 1 - 0.42 * look.age;
+    T.bare = mode === 'apply' ? 0.38 : 1;
   }
   applyLook();
 
@@ -121,7 +123,7 @@ export function createHair(canvas, opts = {}) {
 
   // --- interaction
   const strokes = []; // pending {x,y,dx,dy} in NDC
-  let mode = 'light', swishT = -1, dragging = false, lastPt = null;
+  let swishT = -1, dragging = false, lastPt = null;
   const auto = []; // queued synthetic strokes for "do it for me"
   const listeners = { oil: new Set() };
 
@@ -211,6 +213,13 @@ export function createHair(canvas, opts = {}) {
     if (camT.follow) camT.target[1] = 0.1 - P.length * 0.52;
     for (const key of ['target']) for (let i = 0; i < 3; i++) cam[key][i] += (camT[key][i] - cam[key][i]) * k;
     for (const key of ['dist', 'yaw', 'pitch', 'fov']) cam[key] += (camT[key] - cam[key]) * k;
+    if (mode === 'apply' && !dragging) {
+      // In the oil step, keep the highlight band on the lengths and drift it slowly,
+      // so glints move across the hair and the gain in shine is easy to see.
+      const t = now / 1000;
+      lightT.x = -0.28 + Math.sin(t * 0.35) * 0.12;
+      lightT.y = -0.2 + Math.sin(t * 0.55) * 0.14;
+    }
     const lk = 1 - Math.exp(-dt / 0.18);
     light.x += (lightT.x - light.x) * lk; light.y += (lightT.y - light.y) * lk;
 
@@ -268,7 +277,7 @@ export function createHair(canvas, opts = {}) {
     gl.uniform3fv(U.uAmb, [0.13, 0.115, 0.11]);
     gl.uniform3fv(U.uAlbedo, P.albedo); gl.uniform3fv(U.uTint, P.tint);
     gl.uniform1f(U.uSpecExp, P.specExp); gl.uniform1f(U.uSpecStr, P.specStr);
-    gl.uniform1f(U.uRootDark, P.root); gl.uniform1f(U.uTipLight, P.tip); gl.uniform1f(U.uExposure, P.exposure);
+    gl.uniform1f(U.uRootDark, P.root); gl.uniform1f(U.uTipLight, P.tip); gl.uniform1f(U.uExposure, P.exposure); gl.uniform1f(U.uBare, P.bare);
 
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
     gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);
@@ -290,7 +299,14 @@ export function createHair(canvas, opts = {}) {
     set(next) { Object.assign(look, next); applyLook(); },
     get look() { return { ...look }; },
     setView(name) { const v = structuredClone(VIEWS[name] || VIEWS.portrait); camT.follow = !!v.follow; Object.assign(camT, v); },
-    setMode(m) { mode = m; canvas.dataset.mode = m; },
+    setMode(m) {
+      mode = m; canvas.dataset.mode = m; applyLook();
+      if (m === 'light') { lightT.x = -0.35; lightT.y = 0.15; }
+    },
+    compare(on) {
+      // Hold to see the hair without oil. Snaps rather than tweens, so the difference reads.
+      comparing = !!on; applyLook(); P.oilScale = T.oilScale;
+    },
     setLight(x, y) { lightT.x = x; lightT.y = y; },
     fillOil, coverage,
     clearOil() { sim.oil.fill(0); oilState.supply = 0; oilState.drops = 0; },
