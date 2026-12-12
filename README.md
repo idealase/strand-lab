@@ -16,7 +16,7 @@ The same page serves three views, chosen by the link that opens it.
 
 | View | Opened by | What happens |
 | --- | --- | --- |
-| Client brief | The site address | The client picks colour, pattern and thickness, one goal, her morning routine, heat styling, current products and a note. She sends the summary by share sheet or link. |
+| Client brief | The site address | The client picks colour, pattern and thickness, one goal, her morning routine, heat styling, current products and a note. She sends the summary by share sheet or link. The last screen explains that her stylist will reply with a routine she can open and try in the app. |
 | Stylist | The client's link (`?v=brief&…`) | The stylist sees the hair rendered from the client's answers and her summary. A routine is pre-filled from those answers and she can reorder, remove and add products, then add her name and a note. She sends a link back. |
 | Client routine | The stylist's link (`?v=routine&…`) | The client sees "Your routine from [stylist]" with the note and the steps. If the routine includes the oil, she can practise applying it on the rendered hair. |
 

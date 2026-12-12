@@ -38,6 +38,8 @@ test('client brief → stylist builds routine → client receives it', async ({ 
   await expect(page.locator('#brief')).toContainText('Copper, coloured');
   await expect(page.locator('#brief')).toContainText('Daily');
   await expect(page.locator('#brief')).not.toContainText('Curl Manifesto');
+  await expect(page.getByRole('heading', { name: /what happens next/i })).toBeVisible();
+  await expect(page.locator('.next-steps')).toContainText('practise applying it');
   expect(await axeClean(page)).toEqual([]);
 
   // 2. The stylist opens the client's link and builds the routine.
