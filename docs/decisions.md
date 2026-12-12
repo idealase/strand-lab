@@ -80,6 +80,12 @@ Context: Brodie enjoyed experimenting with oil amounts and wants the same for ev
 
 Decision (proposed, not started): first separate the hair engine from the app behind a versioned API, make it deterministic and cover it with physics, conservation and golden-image tests. Then add generic substance channels, a visible scalp with partings, and tools for serum, shampoo, conditioner, protectant and cream. See [plans/practice-steps.md](plans/practice-steps.md).
 
+## 13. A canvas that never resizes (12 December 2026)
+
+Context: Brodie saw the hair stutter when moving between screens on his phone. Measured: the hair area's height changed per screen, so the canvas was stretched by CSS for most of a second before its drawing buffer resized and the camera re-framed. The hair squashed, then jumped.
+
+Decision: keep the canvas at full screen height on phones and pass the visible fraction to the renderer, which eases its framing. Verified: the canvas buffer keeps one size across every screen change.
+
 ## Open questions
 
 - The visual identity: typefaces, palette and the treatment of the hair stage. Owner: Emma.

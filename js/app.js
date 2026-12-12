@@ -39,9 +39,17 @@ try {
   img.className = 'poster'; img.alt = ''; img.src = 'assets/poster.webp';
   $('#stage').prepend(img);
   const noop = () => {};
-  hair = { set: noop, setView: noop, setMode: noop, fillOil: noop, clearOil: noop, dispense: noop, swish: noop, autoApply: noop, compare: noop, on: () => noop, coverage: () => ({ lengths: 0, roots: 0, supply: 0, drops: 0 }) };
+  hair = { setFrame: noop, set: noop, setView: noop, setMode: noop, fillOil: noop, clearOil: noop, dispense: noop, swish: noop, autoApply: noop, compare: noop, on: () => noop, coverage: () => ({ lengths: 0, roots: 0, supply: 0, drops: 0 }) };
 }
 window.strandLab = { hair, state, get briefURL() { return briefURL(); }, get routineURL() { return routineURL(); } };
+
+// The visible height of the hair area comes from CSS (--stage-h). The renderer frames the hair
+// inside it and eases between values, so the canvas never resizes when the screen changes.
+function syncFrame() {
+  const v = parseFloat(getComputedStyle(app).getPropertyValue('--stage-h'));
+  hair.setFrame?.(Number.isFinite(v) ? Math.min(1, v / 100) : 1);
+}
+matchMedia('(max-width: 860px)').addEventListener('change', syncFrame);
 
 const lookFromState = () => ({ shade: state.shade, pattern: state.pattern, texture: state.texture, concern: state.concern });
 
@@ -91,6 +99,7 @@ function go(next, { push = true } = {}) {
     s.classList.toggle('enter', on);
   }
   app.dataset.scene = next;
+  syncFrame();
   panel.scrollTop = 0;
   const p = PROGRESS[next];
   $$('#progress li').forEach((li, i) => {
@@ -383,6 +392,7 @@ function boot() {
   $('#note').value = state.note; $('#current').value = state.current;
   if (state.concern) $('#to-habits').disabled = false;
   hair.set(lookFromState());
+  syncFrame();
   history.replaceState({ scene: 'accueil' }, '', location.pathname + location.search);
   if (view === 'brief' && state.concern) go('stylist');
   else if (view === 'routine' && state.concern) go('routine');

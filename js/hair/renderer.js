@@ -71,7 +71,7 @@ export function createHair(canvas, opts = {}) {
   const P = {
     albedo: [...SHADES.brunette.albedo], tint: [...SHADES.brunette.tint], root: 0.75, tip: 1.25,
     rsegs: 36, puff: 0.06, curlAmp: 0, curlFreq: 0.8, waveAmp: 0.075, waveFreq: 0.62, frizz: 0.42, fly: 0.55, length: 4.1, volume: 0.4,
-    width: 1, spread: 0.15, clump: 0.18, specExp: 90, specStr: 0.55, exposure: 1.0, oilScale: 1, bare: 1,
+    width: 1, spread: 0.15, clump: 0.18, specExp: 90, specStr: 0.55, exposure: 1.0, oilScale: 1, bare: 1, frame: 1,
   };
   const T = structuredClone(P);
   const look = { shade: 'brunette', pattern: 'wavy', texture: 'medium', age: 0, concern: null, treated: false };
@@ -127,9 +127,12 @@ export function createHair(canvas, opts = {}) {
   const auto = []; // queued synthetic strokes for "do it for me"
   const listeners = { oil: new Set() };
 
+  // Pointer position in the visible region's coordinates (see setFrame), -1..1 on both axes.
   function ndc(e) {
     const r = canvas.getBoundingClientRect();
-    return [((e.clientX - r.left) / r.width) * 2 - 1, -(((e.clientY - r.top) / r.height) * 2 - 1)];
+    const f = Math.max(0.05, P.frame);
+    const yFull = -(((e.clientY - r.top) / r.height) * 2 - 1);
+    return [((e.clientX - r.left) / r.width) * 2 - 1, (yFull - (1 - f)) / f];
   }
   const onMove = (e) => {
     const [x, y] = ndc(e);
@@ -242,7 +245,10 @@ export function createHair(canvas, opts = {}) {
   }
 
   function draw(time) {
-    const w = canvas.width, h = canvas.height, aspect = w / h;
+    // The camera frames the hair inside the visible region: the top `frame` fraction of the
+    // canvas. On phones the canvas stays full height behind the sheet and only this fraction
+    // changes between screens, so the drawing buffer never resizes mid-transition.
+    const w = canvas.width, h = canvas.height, fr = Math.max(0.05, P.frame), hv = h * fr, aspect = w / hv;
     gl.viewport(0, 0, w, h);
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
@@ -252,10 +258,13 @@ export function createHair(canvas, opts = {}) {
     eye = [cam.target[0] + Math.sin(yaw) * Math.cos(pitch) * dist, cam.target[1] + Math.sin(pitch) * dist, cam.target[2] + Math.cos(yaw) * Math.cos(pitch) * dist];
     const fov = cam.fov * Math.PI / 180;
     const view = lookAt(eye, cam.target, [0, 1, 0]);
-    viewProj = mul(perspective(fov, aspect, 0.1, 50), view);
+    const proj = perspective(fov, aspect, 0.1, 50);
+    // Map the region's clip space onto the top of the canvas: y' = fr*y + (1-fr)*w.
+    for (const c of [1, 5, 9, 13]) proj[c] = fr * proj[c] + (1 - fr) * proj[c + 2];
+    viewProj = mul(proj, view);
     const f = v3.norm(v3.sub(cam.target, eye)), r = v3.norm(v3.cross(f, [0, 1, 0])), u = v3.cross(r, f);
     basis = { f, r, u, tanH: Math.tan(fov / 2), aspect };
-    pxWorld = (2 * dist * Math.tan(fov / 2)) / h;
+    pxWorld = (2 * dist * Math.tan(fov / 2)) / hv;
 
     // Light follows the pointer across the front of the head.
     const L1 = v3.norm([light.x * 1.5 - 0.15, 0.3 + light.y * 0.9, 0.7]);
@@ -305,6 +314,7 @@ export function createHair(canvas, opts = {}) {
     set(next) { Object.assign(look, next); applyLook(); },
     get look() { return { ...look }; },
     setView(name) { const v = structuredClone(VIEWS[name] || VIEWS.portrait); camT.follow = !!v.follow; Object.assign(camT, v); },
+    setFrame(fraction) { T.frame = clamp(fraction, 0.05, 1); },
     setMode(m) {
       mode = m; canvas.dataset.mode = m; applyLook();
       if (m === 'light') { lightT.x = -0.35; lightT.y = 0.15; }
