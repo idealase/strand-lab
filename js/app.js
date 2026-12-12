@@ -7,12 +7,12 @@ import {
 // Three views share one page:
 //   client:  accueil → shade → pattern → texture → concern → habits → sent (brief to send)
 //   stylist: opens the brief link, builds the routine, sends a routine link back
-//   client:  opens the routine link → rituel (the stylist's routine) → finish (try the oil)
+//   client:  opens the routine link → routine (the stylist's routine) → finish (try the oil)
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const app = $('#app'), panel = $('#panel'), live = $('#live');
-const ORDER = ['accueil', 'shade', 'pattern', 'texture', 'concern', 'habits', 'sent', 'stylist', 'rituel', 'finish'];
+const ORDER = ['accueil', 'shade', 'pattern', 'texture', 'concern', 'habits', 'sent', 'stylist', 'routine', 'finish'];
 const PROGRESS = { shade: 0, pattern: 1, texture: 2, concern: 3, habits: 4 };
 const TIME_LABELS = { 5: 'Under 5 minutes', 15: '5 to 15 minutes', 30: 'Over 15 minutes' };
 const HEAT_LABELS = { rarely: 'Rarely', weekly: 'Weekly', daily: 'Daily' };
@@ -73,7 +73,7 @@ panel.addEventListener('change', (e) => {
   if (name === 'day') { hair.set({ age: state.day }); advise(hair.coverage()); return; }
   if (name === 'time' || name === 'heat') return;
   hair.set(lookFromState());
-  if (name === 'concern') $('#to-rituel').disabled = false;
+  if (name === 'concern') $('#to-habits').disabled = false;
   if (name === 'pattern' || name === 'texture') hair.swish();
 });
 $('#current').addEventListener('input', (e) => { state.current = e.target.value.slice(0, 120); });
@@ -117,7 +117,7 @@ const enter = {
     renderSummary($('#stylist-brief'), { forStylist: true });
     renderEditor();
   },
-  rituel() { hair.setMode('light'); hair.setView('portrait'); hair.set({ treated: true }); renderRitual(); },
+  routine() { hair.setMode('light'); hair.setView('portrait'); hair.set({ treated: true }); renderRitual(); },
   finish() {
     // The oil step starts from the untreated hair so the oil's effect is the visible change.
     hair.setMode('apply'); hair.setView('lengths'); hair.set({ treated: false, age: state.day });
@@ -173,7 +173,7 @@ const addSelect = $('#add-product');
   const byKind = {};
   for (const [id, p] of Object.entries(PRODUCTS)) (byKind[p.kind] ||= []).push([id, p]);
   addSelect.innerHTML = '<option value="">Choose a product to add</option>' + Object.entries(byKind).map(([k, items]) =>
-    `<optgroup label="${KINDS[k].en}">${items.map(([id, p]) => `<option value="${id}">${esc(p.name)}</option>`).join('')}</optgroup>`).join('');
+    `<optgroup label="${KINDS[k].label}">${items.map(([id, p]) => `<option value="${id}">${esc(p.name)}</option>`).join('')}</optgroup>`).join('');
 }
 function renderEditor() {
   const list = $('#editor');
@@ -181,7 +181,7 @@ function renderEditor() {
   list.innerHTML = state.routine.map((id, i) => {
     const p = PRODUCTS[id];
     return `<li data-i="${i}">
-      <span class="what"><span>Step ${i + 1} · ${KINDS[p.kind].en}</span><b>${esc(p.name)}</b></span>
+      <span class="what"><span>Step ${i + 1} · ${KINDS[p.kind].label}</span><b>${esc(p.name)}</b></span>
       <span class="ctrls">
         <button type="button" data-act="up" aria-label="Move ${esc(p.name)} up" ${i === 0 ? 'disabled' : ''}>↑</button>
         <button type="button" data-act="down" aria-label="Move ${esc(p.name)} down" ${i === state.routine.length - 1 ? 'disabled' : ''}>↓</button>
@@ -218,7 +218,7 @@ function zoneSVG(where) {
 let current = 0;
 function renderRitual() {
   const who = state.stylistName ? state.stylistName : 'your stylist';
-  $('#t-rituel').textContent = `Your routine from ${who}`;
+  $('#t-routine').textContent = `Your routine from ${who}`;
   $('#profile').textContent = `${SHADE_LABELS[state.shade]}, ${PATTERN_LABELS[state.pattern].toLowerCase()}, ${TEXTURE_LABELS[state.texture].toLowerCase()} hair.${state.concern ? ` Goal: ${CONCERNS[state.concern].label.toLowerCase()}.` : ''}`;
   const msg = $('#stylist-message');
   msg.hidden = !state.stylistNote;
@@ -234,7 +234,7 @@ function renderRitual() {
       s.amount && ['Amount', s.amount], s.leave && ['Leave', s.leave], s.freq && ['How often', s.freq],
     ].filter(Boolean).map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
     li.innerHTML = `
-      <div class="step-top"><p class="step-kind"><span class="num">Step ${i + 1}</span> · ${KINDS[s.kind].en}</p>${zoneSVG(s.where)}</div>
+      <div class="step-top"><p class="step-kind"><span class="num">Step ${i + 1}</span> · ${KINDS[s.kind].label}</p>${zoneSVG(s.where)}</div>
       <h3><a href="${s.url}" target="_blank" rel="noopener">${esc(s.name)}</a></h3>
       ${s.for ? `<p class="for">For ${s.for}</p>` : ''}
       <dl class="meta">${meta}</dl>
@@ -345,13 +345,13 @@ $('#send-routine').addEventListener('click', () => share(routineURL(), 'Your hai
 $('#copy-routine').addEventListener('click', (e) => copy(routineURL(), e.currentTarget));
 // Demo shortcuts so one person can see both sides without sending anything.
 $('#to-stylist').addEventListener('click', () => { state.routine = []; go('stylist'); });
-$('#to-client').addEventListener('click', () => go('rituel'));
+$('#to-client').addEventListener('click', () => go('routine'));
 $('#again').addEventListener('click', () => {
   history.replaceState(null, '', location.pathname);
   Object.assign(state, { concern: null, note: '', current: '', routine: [], stylistName: '', stylistNote: '' });
   $$('input[name="concern"]').forEach((i) => { i.checked = false; });
   for (const id of ['note', 'current', 'stylist-name', 'stylist-note']) $(`#${id}`).value = '';
-  $('#to-rituel').disabled = true;
+  $('#to-habits').disabled = true;
   hair.set({ ...lookFromState(), treated: false, age: 0 }); hair.clearOil();
   go('shade');
 });
@@ -381,11 +381,11 @@ function boot() {
     const el = $(`input[name="${k}"][value="${v}"]`); if (el) el.checked = true;
   }
   $('#note').value = state.note; $('#current').value = state.current;
-  if (state.concern) $('#to-rituel').disabled = false;
+  if (state.concern) $('#to-habits').disabled = false;
   hair.set(lookFromState());
   history.replaceState({ scene: 'accueil' }, '', location.pathname + location.search);
   if (view === 'brief' && state.concern) go('stylist');
-  else if (view === 'routine' && state.concern) go('rituel');
+  else if (view === 'routine' && state.concern) go('routine');
   else $$('.scene[data-scene="accueil"]').forEach((s) => s.classList.add('enter'));
 }
 boot();

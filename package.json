@@ -1,7 +1,7 @@
 {
   "name": "strand-lab",
   "version": "1.0.0",
-  "description": "Strand Lab: an independent hair-ritual studio",
+  "description": "Strand Lab: a hair app that connects salon clients with their stylist before an appointment",
   "scripts": {
     "serve": "node scripts/serve.mjs",
     "lint": "eslint .",

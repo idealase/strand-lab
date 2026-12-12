@@ -3,18 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Strand Lab: understand your hair before your salon visit</title>
-<meta name="description" content="Describe your hair, get a product routine, try the oil on rendered hair, and share a summary with your stylist.">
+<title>Strand Lab: tell your stylist about your hair before your next visit</title>
+<meta name="description" content="Describe your hair on real-time rendered hair and send it to your stylist, who replies with a routine chosen for you.">
 <meta name="theme-color" content="#f4f3f1">
-<meta property="og:title" content="Strand Lab: understand your hair before your salon visit">
-<meta property="og:description" content="Describe your hair, get a product routine, and share a summary with your stylist.">
+<meta property="og:title" content="Strand Lab: tell your stylist about your hair before your next visit">
+<meta property="og:description" content="Describe your hair and send it to your stylist before your next visit.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preload" href="assets/fonts/bodoni-moda-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/jost-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <script type="importmap">
 {
   "imports": {
-    "./js/content.js": "./js/content.js?v=f971898fb1",
+    "./js/content.js": "./js/content.js?v=2349a553f2",
     "./js/hair/math.js": "./js/hair/math.js?v=9610943a09",
     "./js/hair/renderer.js": "./js/hair/renderer.js?v=d591455cbc",
     "./js/hair/shaders.js": "./js/hair/shaders.js?v=47c24a885f",
@@ -22,8 +22,8 @@
   }
 }
 </script>
-<link rel="stylesheet" href="css/tokens.css?v=19447dc39c">
-<link rel="stylesheet" href="css/app.css?v=3f2f8fcacc">
+<link rel="stylesheet" href="css/tokens.css?v=aadd158916">
+<link rel="stylesheet" href="css/app.css?v=080f3884b0">
 </head>
 <body>
 <div class="app" id="app" data-scene="accueil">
@@ -133,7 +133,7 @@
       </fieldset>
       <div class="actions">
         <button class="btn btn-text" type="button" data-back>Back</button>
-        <button class="btn btn-primary" type="button" data-go="habits" id="to-rituel" disabled>Continue</button>
+        <button class="btn btn-primary" type="button" data-go="habits" id="to-habits" disabled>Continue</button>
       </div>
     </section>
 
@@ -210,8 +210,8 @@
     </section>
 
     <!-- Routine received from the stylist -->
-    <section class="scene" data-scene="rituel" aria-labelledby="t-rituel" hidden>
-      <h2 id="t-rituel" tabindex="-1">Your routine</h2>
+    <section class="scene" data-scene="routine" aria-labelledby="t-routine" hidden>
+      <h2 id="t-routine" tabindex="-1">Your routine</h2>
       <p class="profile" id="profile"></p>
       <p class="stylist-note" id="stylist-message" hidden></p>
       <ol class="steps" id="steps" aria-label="Routine steps, in order"></ol>
@@ -274,13 +274,13 @@
         </div>
       </fieldset>
       <div class="actions">
-        <button class="btn btn-primary" type="button" data-go="rituel">Back to my routine</button>
+        <button class="btn btn-primary" type="button" data-go="routine">Back to my routine</button>
       </div>
     </section>
 
   </main>
 </div>
 <p class="sr-only" aria-live="polite" id="live"></p>
-<script type="module" src="js/app.js?v=179580e6e1"></script>
+<script type="module" src="js/app.js?v=b33ca09a03"></script>
 </body>
 </html>

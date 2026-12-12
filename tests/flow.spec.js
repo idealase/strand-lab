@@ -25,7 +25,7 @@ test('client brief → stylist builds routine → client receives it', async ({ 
   await page.locator('.scene[data-scene="pattern"] [data-go]').click();
   await page.locator('label:has(input[value="fine"])').click();
   await page.locator('.scene[data-scene="texture"] [data-go]').click();
-  const next = page.locator('#to-rituel');
+  const next = page.locator('#to-habits');
   await expect(next).toBeDisabled();
   await page.locator('label:has(input[value="frizz"])').click();
   await next.click();

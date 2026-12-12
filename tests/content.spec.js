@@ -14,7 +14,7 @@ test('every profile gets a sound ritual', () => {
     const ids = r.map((s) => s.id);
     expect(r.length, `${concern}/${pattern}/${texture}/${state}`).toBeGreaterThanOrEqual(3);
     expect(new Set(ids).size).toBe(ids.length);
-    expect(r[0].kind).toBe('bain');
+    expect(r[0].kind).toBe('cleanse');
     expect(ids.at(-1)).toBe('elixir');
     if (concern === 'fall') expect(ids).toContain('genesisSerum');
     if (pattern === 'curly' || pattern === 'coily') expect(ids).toContain('curlCreme');
