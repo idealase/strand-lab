@@ -16,6 +16,8 @@ const SCENES = {
   'oil-1-fine-lengths': 'shade=brunette&pattern=wavy&texture=fine&view=lengths&mode=apply&oil=1',
   'oil-2-fine-lengths': 'shade=brunette&pattern=wavy&texture=fine&view=lengths&mode=apply&oil=2',
   'concern-frizz-curly': 'shade=brunette&pattern=curly&concern=frizz',
+  'wet-wavy-brunette': 'shade=brunette&pattern=wavy&water=1.8',
+  'damp-curly-noir': 'shade=noir&pattern=curly&water=1',
 };
 
 test.use({ viewport: { width: 480, height: 600 } });

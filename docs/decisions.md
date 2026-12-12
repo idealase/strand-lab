@@ -94,6 +94,16 @@ Decision: move the engine to `js/engine/` with one public file, `index.js`, vers
 
 Also decided: replace `Math.hypot` with `Math.sqrt` of the sum of squares in the physics. A step fell from 2.7 ms to 0.85 ms with bit-identical positions and golden images. The plan had assumed the step already took under 1 ms.
 
+## 15. Substance channels, and how they reach the GPU (12 December 2026)
+
+Context: every product beyond oil needs its own substance on the hair. Oil was hard-coded through the physics, the shaders and the brush.
+
+Decision: five named channels (water, oil, film, foam, protect) with generic physical behaviour and generic visual responses. The coefficients live in `js/data/substances.js`, outside the engine. The engine API went to version 2.0 because the oil-only methods were replaced. Oil rendered byte-identical through the generic path. Water and the wet look are the first new substance.
+
+The plan said two half-float material textures. Measurement changed that. A version with two material textures and a per-pixel loop over channels drew 10 to 15 percent slower than engine 1.0. The final version puts oil, water and film in spare components of textures already uploaded every frame, reads foam and protect only while present, computes responses as dot products once per vertex, and skips the work for dry hair. It draws within noise of engine 1.0. Moving the responses to the vertex shader changed at most 22 of 255 levels in 9 percent of pixels in the two-drop oil scene, none past the golden image threshold.
+
+Also decided: `npm run bench` and a rule in AGENTS.md that every engine change reports timings before and after.
+
 ## Open questions
 
 - The visual identity: typefaces, palette and the treatment of the hair stage. Owner: Emma.

@@ -61,7 +61,8 @@ export function lookParams(look) {
     volume: clamp(pa.volume + tx.volume - flat * c, 0.08, 0.95),
     specExp: (look.shade === 'blonde' || look.shade === 'silver' ? 140 : 220) * (1 - 0.35 * dull * c),
     specStr: (look.shade === 'noir' ? 0.8 : 0.6) * (1 - dull * c) * (1 - 0.25 * age) * (look.treated ? 1.15 : 1),
-    oilScale: look.comparing ? 0 : 1 - 0.42 * age,
+    // Channel order: water, oil, film, foam, protect (CHANNELS in the engine).
+    channelScale: [1, look.comparing ? 0 : 1 - 0.42 * age, 1, 1, 1],
     bare: look.apply ? 0.38 : 1,
   };
 }

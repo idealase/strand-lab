@@ -118,6 +118,8 @@ The engine has no notion of drops, products, goals or treated hair. "Treated" be
 
 ### Material channels on the GPU
 
+Superseded in Phase 1 (decision 15): measurement showed extra textures cost 10 to 15 percent of draw time, so oil, water and film use spare components of existing textures and only foam and protect have a material texture. See docs/architecture.md. The original design follows.
+
 Today oil rides in the fourth component of the position texture. It moves to a dedicated material texture, so new substances cost nothing in the position path.
 
 | Texture | Size | Format | Contents |
@@ -289,13 +291,15 @@ Acceptance: golden images of the current site match before and after the move. A
 
 Result: met. All ten golden scenes were byte-identical. The engine kept a single file for drawing (`hair-engine.js` and `render/shaders.js`) rather than the split shown in section 3. That split happens in Phase 1, when material channels change the shaders anyway. Measuring the physics showed a step took 2.7 ms, not under 1 ms. Replacing `Math.hypot` brought it to 0.85 ms with identical results.
 
-### Phase 1: material channels and the palm tool (about 3 days)
+### Phase 1: material channels and the palm tool (done 12 December 2026)
 
 - Material textures and the generic response functions in the shader.
 - Move oil onto the `oil` channel and the palm tool. Add `water` and the wet look.
 - `engine.pick` with screen-space strand picking.
 
 Acceptance: the oil step's golden images match Phase 0 within tolerance. Wet hair has golden images. Conservation tests pass.
+
+Result: met. The dry and one-drop scenes stayed byte-identical. The two-drop scene changed slightly, far inside the golden tolerance. Material data reaches the GPU through spare texture components rather than the textures in section 3, a change made after measuring (decision 15). `engine.applyForce` is not needed yet: the palm uses the engine's brush and the existing stroke force.
 
 ### Phase 2: scalp, partings and the serum step (about 4 to 5 days)
 

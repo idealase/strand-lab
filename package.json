@@ -12,7 +12,8 @@
     "stamp": "node scripts/stamp.mjs",
     "stamp:check": "node scripts/stamp.mjs --check",
     "test:unit": "node --test tests/unit/*.test.mjs",
-    "types": "tsc -p jsconfig.json"
+    "types": "tsc -p jsconfig.json",
+    "bench": "node scripts/bench.mjs"
   },
   "repository": {
     "type": "git",

@@ -3,10 +3,12 @@
 // The engine knows hair, not products, screens or goals. See docs/architecture.md.
 
 export { createHairEngine, webgl2Supported } from './hair-engine.js';
+export { CHANNELS } from './sim/strands.js';
+export { pickGuidePoint } from './pick.js';
 
 /** Semantic version of the engine API and its rendered look. Bump on any change to
  *  either, record it in CHANGELOG.md, and regenerate golden images if the look changed. */
-export const ENGINE_VERSION = '1.0.0';
+export const ENGINE_VERSION = '2.0.0';
 
 /**
  * Numeric look parameters. All are tweened over about a second, unless set as instant.
@@ -29,7 +31,7 @@ export const ENGINE_VERSION = '1.0.0';
  * @property {number} [specExp]    primary highlight sharpness
  * @property {number} [specStr]    highlight strength
  * @property {number} [exposure]   overall exposure
- * @property {number} [oilScale]   multiplier on stored oil (0 shows the hair without oil)
+ * @property {number[]} [channelScale] visible multiplier per channel, in CHANNELS order (0 hides a substance, e.g. to compare)
  * @property {number} [bare]       shine of unoiled hair relative to oiled (below 1 shows bare hair matte)
  * @property {number} [rsegs]      rendered segments per strand
  * @property {number} [puff]       how far textured hair stands away from the head
@@ -46,10 +48,47 @@ export const ENGINE_VERSION = '1.0.0';
  */
 
 /**
- * @typedef {object} OilCoverage
- * @property {number} lengths  average oil on the mid-lengths and ends, in units
- * @property {number} roots    average oil at the roots, in units
- * @property {number} brush    oil left on the brush (the client's palm), in units
+ * Physical behaviour of a substance channel. See PHYSICAL_DEFAULTS in sim/strands.js.
+ * @typedef {object} SubstancePhysical
+ * @property {number} [weight]        extra weight per unit up to 1
+ * @property {number} [excessWeight]  extra weight per unit above 1
+ * @property {number} [flatten]       how much substance at the roots reduces lift
+ * @property {number} [soften]        how much it lowers bending stiffness
+ * @property {number} [spread]        diffusion rate along and between strands, per second
+ * @property {number} [evaporate]     fraction lost per second
+ * @property {number} [max]           most one guide point can hold, in units
+ */
+
+/**
+ * Visual response of a substance channel. Amounts up to 1 unit drive the first group, the
+ * amount above 1 drives the excess group. See the uResp layout in render/shaders.js.
+ * @typedef {object} SubstanceVisual
+ * @property {number} [clump]
+ * @property {number} [settle]
+ * @property {number} [tame]
+ * @property {number} [relax]
+ * @property {number} [darken]
+ * @property {number} [warm]
+ * @property {number} [gloss]
+ * @property {number} [sharpen]
+ * @property {number} [coat]
+ * @property {number} [excessClump]
+ * @property {number} [excessRelax]
+ * @property {number} [excessDarken]
+ * @property {number} [greasy]
+ * @property {number} [loosen]   waves and curls hang longer and looser
+ */
+
+/** @typedef {'water'|'oil'|'film'|'foam'|'protect'} Channel */
+/** @typedef {'roots'|'lengths'|'all'} Region */
+
+/**
+ * @typedef {object} PickResult
+ * @property {'strand'|'none'} kind
+ * @property {number} [guide]
+ * @property {number} [segment]
+ * @property {number[]} [point]       world position of the guide point
+ * @property {number} [distancePx]    distance from the pointer, in CSS pixels
  */
 
 /**
@@ -59,17 +98,24 @@ export const ENGINE_VERSION = '1.0.0';
  * @property {(mode: 'light'|'apply') => void} setMode   pointer moves the light, or strokes apply oil
  * @property {(fraction: number) => void} setFrame       frame the hair in the top fraction of the canvas
  * @property {(x: number, y: number) => void} setLight
- * @property {(units: number) => void} fillOil            set the lengths to this many units of oil
- * @property {() => void} clearOil
- * @property {(units: number) => void} addToBrush         put oil on the brush for strokes to deposit
- * @property {() => OilCoverage} coverage
+ * @property {readonly string[]} channels                 CHANNELS
+ * @property {(channel: Channel, def: { physical?: SubstancePhysical, visual?: SubstanceVisual }) => void} setSubstance
+ * @property {(channel: Channel, units: number, where?: 'lengths'|'all') => void} fill   set a channel directly (tests, stills, hair states)
+ * @property {(channel?: Channel) => void} clear          one channel, or all
+ * @property {(channel: Channel, where?: Region) => number} read    average units over a region
+ * @property {(channel: Channel) => number} total         total units on the hair
+ * @property {(d: { channel: Channel, at: number[]|PickResult, amount: number, radius?: number }) => number} deposit  returns units deposited
+ * @property {(clientX: number, clientY: number, options?: { radius?: number }) => PickResult} pick
+ * @property {(b: { channel?: Channel, rate?: number }) => void} setBrush   what strokes in apply mode deposit
+ * @property {(units: number) => void} loadBrush
+ * @property {{ channel: string, supply: number, rate: number }} brush
  * @property {number} lengthPoints                        units needed for 1.0 everywhere on the lengths
  * @property {() => void} autoApply                       queue stylist-style strokes
  * @property {() => void} swish
  * @property {(seconds: number) => void} advance          manual clock: run the simulation forward
  * @property {() => void} render                          manual clock: draw one frame
  * @property {number} time                                simulated seconds
- * @property {(event: 'oil', callback: (c: OilCoverage) => void) => () => void} on
+ * @property {(event: 'change', callback: (e: { channel: string, source: string }) => void) => () => void} on
  * @property {() => void} pause
  * @property {() => void} resume
  * @property {() => void} snap                            jump every tween to its target
