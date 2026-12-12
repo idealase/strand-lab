@@ -1,0 +1,320 @@
+import { createHair, webgl2Supported } from './hair/renderer.js';
+import {
+  composeRitual, CONCERNS, KINDS, DROPS, WHERE_LABELS, WHEN_LABELS,
+  SHADE_LABELS, PATTERN_LABELS, TEXTURE_LABELS, STATE_LABELS,
+} from './content.js';
+
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const app = $('#app'), panel = $('#panel'), live = $('#live');
+const ORDER = ['accueil', 'shade', 'pattern', 'texture', 'concern', 'rituel', 'finish', 'carte'];
+const PROGRESS = { shade: 0, pattern: 1, texture: 2, concern: 3, rituel: 4, finish: 4, carte: 4 };
+
+const state = { shade: 'brunette', state: 'natural', pattern: 'wavy', texture: 'medium', concern: null, note: '', day: 0 };
+let scene = 'accueil';
+let shared = false; // opened from a stylist link
+
+// ---------- hair (with a graceful static fallback) ----------
+const canvas = $('#hair');
+let hair;
+try {
+  if (!webgl2Supported()) throw new Error('no webgl2');
+  const q = new URLSearchParams(location.search);
+  hair = createHair(canvas, { tier: q.has('tier') ? Number(q.get('tier')) : undefined, maxFrames: Number(q.get('frames')) || 0 });
+} catch {
+  app.classList.add('static');
+  canvas.remove();
+  $('#hint').remove();
+  const img = document.createElement('img');
+  img.className = 'poster'; img.alt = ''; img.src = 'assets/poster.webp';
+  $('#stage').prepend(img);
+  const noop = () => {};
+  hair = { set: noop, setView: noop, setMode: noop, fillOil: noop, clearOil: noop, dispense: noop, swish: noop, autoApply: noop, on: () => noop, coverage: () => ({ lengths: 0, roots: 0, supply: 0, drops: 0 }) };
+}
+window.strandLab = { hair, state, get shareURL() { return shareURL(); } };
+
+const lookFromState = () => ({ shade: state.shade, pattern: state.pattern, texture: state.texture, concern: state.concern });
+
+// First touch on the hair retires the hint.
+const hint = $('#hint');
+let lightLearned = false;
+const retireHint = () => { lightLearned = true; if (hint && (scene === 'accueil' || scene === 'shade')) hint.dataset.hidden = 'true'; };
+function setHint(text) {
+  if (!hint) return;
+  if (!text) { hint.dataset.hidden = 'true'; return; }
+  hint.textContent = text; hint.dataset.hidden = 'false';
+}
+canvas?.addEventListener('pointerdown', retireHint, { once: true });
+canvas?.addEventListener('pointermove', () => setTimeout(retireHint, 2500), { once: true });
+
+// ---------- concerns list (built from content) ----------
+const wishes = $('#f-concern');
+for (const [key, c] of Object.entries(CONCERNS)) {
+  const label = document.createElement('label');
+  label.className = 'choice wish';
+  label.innerHTML = `<input type="radio" name="concern" value="${key}"><span class="face"><span class="name">${c.label}</span><span class="desc">${c.line}</span><span class="tick" aria-hidden="true"></span></span>`;
+  wishes.append(label);
+}
+
+// ---------- inputs → state → hair ----------
+panel.addEventListener('change', (e) => {
+  const { name, value } = e.target;
+  if (!(name in state) || name === 'note') return;
+  state[name] = name === 'day' ? Number(value) : value;
+  if (name === 'day') { hair.set({ age: state.day }); advise(hair.coverage()); return; }
+  hair.set(lookFromState());
+  if (name === 'concern') { $('#to-rituel').disabled = false; }
+  if (name === 'pattern' || name === 'texture') hair.swish();
+});
+
+// ---------- scenes ----------
+function go(next, { push = true } = {}) {
+  if (!ORDER.includes(next) || next === scene) return;
+  const prev = scene; scene = next;
+  for (const s of $$('.scene')) {
+    const on = s.dataset.scene === next;
+    s.hidden = !on;
+    s.classList.toggle('enter', on);
+  }
+  app.dataset.scene = next;
+  panel.scrollTop = 0;
+  const p = PROGRESS[next];
+  $$('#progress li').forEach((li, i) => {
+    if (i === p) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
+    li.dataset.state = p !== undefined && i < p ? 'done' : '';
+  });
+  setHint(next === 'accueil' || next === 'shade' ? (lightLearned ? '' : 'Move your finger through the light') : next === 'finish' ? 'Stroke down through the lengths' : '');
+  enter[next]?.(prev);
+  const h = $(`.scene[data-scene="${next}"] h1, .scene[data-scene="${next}"] h2`);
+  h?.focus({ preventScroll: true });
+  if (push) history.pushState({ scene: next }, '', `#${next}`);
+}
+
+const enter = {
+  accueil() { hair.setView('portrait'); hair.setMode('light'); },
+  shade() { hair.setView('portrait'); hair.setMode('light'); },
+  pattern() { hair.setView('portrait'); },
+  texture() { hair.setView('lengths'); },
+  concern() { hair.setView('portrait'); hair.set({ treated: false, age: 0 }); },
+  rituel() { hair.setMode('light'); hair.setView('portrait'); renderRitual(); },
+  finish(prev) {
+    hair.setMode('apply'); hair.setView('lengths'); hair.set({ treated: true, age: state.day });
+    if (prev !== 'carte') resetOil();
+  },
+  carte() { hair.setMode('light'); hair.setView('portrait'); hair.set({ treated: true }); renderCard(); },
+};
+
+panel.addEventListener('click', (e) => {
+  const t = e.target.closest('[data-go], [data-back]');
+  if (!t) return;
+  if (t.matches('[data-back]')) { history.length > 1 && history.state ? history.back() : go(ORDER[Math.max(0, ORDER.indexOf(scene) - 1)]); return; }
+  go(t.dataset.go);
+});
+window.addEventListener('popstate', (e) => go(e.state?.scene || 'accueil', { push: false }));
+
+// ---------- ritual ----------
+function profileLine() {
+  const bits = [SHADE_LABELS[state.shade], PATTERN_LABELS[state.pattern].toLowerCase(), TEXTURE_LABELS[state.texture].toLowerCase()];
+  if (state.state !== 'natural') bits.push(STATE_LABELS[state.state].toLowerCase());
+  return `${bits.join(' · ')} — ${state.concern ? CONCERNS[state.concern].for : ''}`;
+}
+
+function zoneSVG(where) {
+  // Back-of-head silhouette with the application zone in gold.
+  const on = (z) => (where === z || (where === 'all' && z === 'scalp') || (where === 'lengths' && z === 'ends') || (where === 'ends' && z === 'ends') ? 'on' : '');
+  const lengthsOn = where === 'lengths' || where === 'ends' ? 'on' : '';
+  return `<svg class="zone" viewBox="0 0 64 76" aria-hidden="true">
+    <path class="hair-shape" d="M32 4c15 0 24 11 24 26v34c0 6-6 9-24 9S8 70 8 64V30C8 15 17 4 32 4z"/>
+    <path class="${on('scalp')}" d="M32 4c15 0 24 11 24 22H8C8 15 17 4 32 4z" opacity=".9"/>
+    <path class="${lengthsOn}" d="M8 44h48v8H8z" opacity="${where === 'lengths' ? '.55' : '.35'}"/>
+    <path class="${lengthsOn}" d="M8 52h48v12c0 6-6 9-24 9S8 70 8 64z" opacity=".9"/>
+  </svg>`;
+}
+
+function renderRitual() {
+  if (!state.concern) return;
+  $('#profile').textContent = profileLine();
+  const steps = composeRitual(state);
+  const list = $('#steps'), dots = $('#dots');
+  list.innerHTML = ''; dots.innerHTML = '';
+  steps.forEach((s, i) => {
+    const k = KINDS[s.kind];
+    const li = document.createElement('li');
+    li.className = 'step';
+    li.dataset.kind = s.kind;
+    const meta = [
+      ['Where', WHERE_LABELS[s.where]], ['When', WHEN_LABELS[s.when]],
+      s.amount && ['Amount', s.amount], s.leave && ['Leave', s.leave], s.freq && ['How often', s.freq],
+    ].filter(Boolean).map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
+    li.innerHTML = `
+      <div class="step-top">
+        <p class="step-kind"><span class="num">${toRoman(i + 1)}.</span>${k.fr} <span class="en">· ${k.en}</span></p>
+        ${zoneSVG(s.where)}
+      </div>
+      <h3><a href="${s.url}" target="_blank" rel="noopener">${s.name}</a></h3>
+      ${s.for ? `<p class="for">For ${s.for}</p>` : ''}
+      <dl class="meta">${meta}</dl>
+      <p class="how">${s.how || 'Follow the directions on the label.'}</p>
+      <p class="why">${s.why}</p>`;
+    list.append(li);
+    dots.append(document.createElement('span'));
+  });
+  // Track which card is in view: dots, and the hair frames the zone being discussed.
+  const io = new IntersectionObserver((entries) => {
+    for (const en of entries) if (en.isIntersecting && en.intersectionRatio > 0.6) {
+      const i = [...list.children].indexOf(en.target);
+      current = i;
+      [...dots.children].forEach((d, j) => { d.dataset.on = String(j === i); });
+      $('#prev').disabled = i === 0; $('#next').disabled = i === steps.length - 1;
+      const s = steps[i];
+      hair.setView(s.where === 'scalp' || s.where === 'all' ? 'portrait' : 'lengths');
+    }
+  }, { root: list, threshold: [0.6] });
+  [...list.children].forEach((c) => io.observe(c));
+  if (dots.firstChild) dots.firstChild.dataset.on = 'true';
+  current = 0; $('#prev').disabled = true; $('#next').disabled = steps.length < 2;
+  live.textContent = `Your rituel has ${steps.length} steps.`;
+}
+
+let current = 0;
+const scrollToStep = (d) => {
+  const list = $('#steps'), items = [...list.children];
+  const i = Math.max(0, Math.min(items.length - 1, current + d));
+  list.scrollTo({ left: items[i].offsetLeft - list.firstElementChild.offsetLeft, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+};
+$('#prev').addEventListener('click', () => scrollToStep(-1));
+$('#next').addEventListener('click', () => scrollToStep(1));
+const toRoman = (n) => ['', 'i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii'][n] || String(n);
+
+// ---------- finish: dispense and work the oil through ----------
+const dropBtn = $('#drop');
+let holdTimer = 0;
+function resetOil() {
+  hair.clearOil();
+  $('#drops').textContent = '0';
+  const rec = DROPS[state.texture];
+  $('#rec').textContent = `${rec} ${rec === 1 ? 'drop' : 'drops'} suits ${TEXTURE_LABELS[state.texture].toLowerCase()} hair`;
+  // Ideal band on the lengths gauge: 0.6–1.2 units of oil.
+  const toPct = (v) => Math.min(100, (v / 2) * 100);
+  const ideal = $('#ideal'); ideal.style.left = `${toPct(0.6)}%`; ideal.style.width = `${toPct(1.2) - toPct(0.6)}%`;
+  advise(hair.coverage());
+}
+function dispense() {
+  hair.dispense(1);
+  navigator.vibrate?.(10);
+}
+dropBtn.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  dropBtn.dataset.holding = 'true'; dispense();
+  holdTimer = setInterval(() => { if (hair.coverage().drops < 4) dispense(); }, 900);
+});
+const endHold = () => { dropBtn.dataset.holding = 'false'; clearInterval(holdTimer); };
+dropBtn.addEventListener('pointerup', endHold);
+dropBtn.addEventListener('pointerleave', endHold);
+dropBtn.addEventListener('pointercancel', endHold);
+dropBtn.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) { e.preventDefault(); dispense(); } });
+$('#auto').addEventListener('click', () => {
+  const c = hair.coverage();
+  const want = DROPS[state.texture];
+  if (c.drops < want && c.supply < 0.2) for (let i = c.drops; i < want; i++) hair.dispense(1);
+  hair.autoApply();
+});
+$('#reset').addEventListener('click', resetOil);
+
+hair.on('oil', advise);
+function advise(c) {
+  $('#drops').textContent = String(c.drops);
+  const pct = (v) => `${Math.min(100, (v / 2) * 100)}%`;
+  $('#m-len').style.left = pct(c.lengths);
+  $('#m-root').style.left = pct(c.roots * 1.6);
+  const steps = $$('#instructions li');
+  const set = (i) => steps.forEach((li, j) => { li.dataset.done = String(j < i); li.dataset.now = String(j === i); });
+  const adv = $('#advice');
+  let msg, tone = '';
+  const fine = state.texture === 'fine';
+  if (c.drops === 0) { msg = 'Press and hold the drop.'; set(0); }
+  else if (c.roots > 0.35) { msg = 'Keep it off the roots. Up there it reads as greasy, not glossy.'; tone = 'warn'; set(2); }
+  else if (c.lengths > 1.3) { msg = fine ? 'More than fine hair can drink. It will look heavy by tomorrow.' : 'That’s a lot. It will start to look weighed down.'; tone = 'warn'; set(2); }
+  else if (c.lengths > 0.6) { msg = state.day ? 'Day three: still smooth, a little softer on shine.' : 'There. That’s the gloss.'; set(3); }
+  else if (c.lengths > 0.2) { msg = c.supply > 0.05 ? 'Soft gloss. Keep working it towards the ends.' : 'Soft gloss. One more drop for more shine?'; set(1); }
+  else { msg = 'Warm it in your palms, then stroke down through the lengths.'; set(1); }
+  if (adv.textContent !== msg) { adv.textContent = msg; adv.dataset.tone = tone; }
+}
+
+// ---------- the card (and the link a stylist opens) ----------
+function shareURL() {
+  const u = new URL(location.href);
+  u.hash = '';
+  u.search = new URLSearchParams({ shade: state.shade, c: state.state, fall: state.pattern, feel: state.texture, wish: state.concern || '', ...(state.note ? { note: state.note } : {}) }).toString();
+  return u.toString();
+}
+
+function renderCard() {
+  if (!state.concern) state.concern = 'shine';
+  const steps = composeRitual(state);
+  const esc = (s) => s.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+  $('#carte').innerHTML = `
+    <div class="carte-head"><span class="brand">Strand <i>Lab</i></span><span class="kind">Rituel</span></div>
+    <dl>
+      <dt>Shade</dt><dd>${SHADE_LABELS[state.shade]}${state.state !== 'natural' ? `, ${STATE_LABELS[state.state].toLowerCase()}` : ''}</dd>
+      <dt>Pattern</dt><dd>${PATTERN_LABELS[state.pattern]}</dd>
+      <dt>Strand</dt><dd>${TEXTURE_LABELS[state.texture]}</dd>
+      <dt>Wish</dt><dd>${CONCERNS[state.concern].label} — ${CONCERNS[state.concern].line.toLowerCase()}</dd>
+    </dl>
+    <ol>${steps.map((s) => `<li><span><b>${KINDS[s.kind].fr}</b> · ${s.name}</span></li>`).join('')}</ol>
+    ${state.note ? `<p class="note">“${esc(state.note)}”</p>` : ''}`;
+  $('#note').value = state.note;
+}
+
+$('#note').addEventListener('input', (e) => { state.note = e.target.value.slice(0, 280); renderCard(); });
+$('#share').addEventListener('click', async () => {
+  const url = shareURL();
+  const data = { title: 'My hair rituel', text: `My hair rituel from Strand Lab — ${profileLine()}`, url };
+  if (navigator.share) { try { await navigator.share(data); return; } catch { /* dismissed */ } }
+  await copy(url);
+});
+$('#copy').addEventListener('click', () => copy(shareURL()));
+async function copy(url) {
+  try { await navigator.clipboard.writeText(url); live.textContent = 'Link copied.'; flash($('#copy'), 'Copied'); }
+  catch { prompt('Copy this link:', url); }
+}
+function flash(btn, text) { const t = btn.textContent; btn.textContent = text; setTimeout(() => { btn.textContent = t; }, 1600); }
+$('#again').addEventListener('click', () => {
+  history.replaceState(null, '', location.pathname);
+  shared = false; state.note = ''; state.concern = null;
+  $$('input[name="concern"]').forEach((i) => { i.checked = false; });
+  $('#to-rituel').disabled = true;
+  hair.set({ ...lookFromState(), treated: false, age: 0 }); hair.clearOil();
+  go('shade');
+});
+
+// ---------- boot ----------
+function boot() {
+  const q = new URLSearchParams(location.search);
+  if (q.get('wish') && CONCERNS[q.get('wish')]) {
+    shared = true;
+    const pick = (k, allowed, fallback) => (allowed.includes(q.get(k)) ? q.get(k) : fallback);
+    state.shade = pick('shade', Object.keys(SHADE_LABELS), 'brunette');
+    state.state = pick('c', Object.keys(STATE_LABELS), 'natural');
+    state.pattern = pick('fall', Object.keys(PATTERN_LABELS), 'wavy');
+    state.texture = pick('feel', Object.keys(TEXTURE_LABELS), 'medium');
+    state.concern = q.get('wish');
+    state.note = (q.get('note') || '').slice(0, 280);
+  }
+  for (const [k, v] of Object.entries(state)) {
+    const el = $(`input[name="${k}"][value="${v}"]`); if (el) el.checked = true;
+  }
+  if (state.concern) $('#to-rituel').disabled = false;
+  hair.set(lookFromState());
+  history.replaceState({ scene: 'accueil' }, '', location.pathname + location.search);
+  if (shared) {
+    $('#carte-eyebrow').textContent = 'Un rituel partagé';
+    $('#t-carte').innerHTML = 'A rituel, <em>shared with you.</em>';
+    $('#carte-lede').textContent = 'Someone is bringing this to their next appointment. Open the steps to see the full ritual.';
+    $('#again').textContent = 'Make your own';
+    go('carte');
+  } else {
+    $$('.scene[data-scene="accueil"]').forEach((s) => s.classList.add('enter'));
+  }
+}
+boot();
