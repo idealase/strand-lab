@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { lookParams, SHADES, PATTERNS, TEXTURES } from '../../js/data/looks.js';
 
-const KEYS = ['albedo', 'tint', 'root', 'tip', 'curlAmp', 'curlFreq', 'waveAmp', 'waveFreq', 'length', 'rsegs', 'puff',
+const KEYS = ['albedo', 'tint', 'root', 'tip', 'curlAmp', 'curlFreq', 'waveAmp', 'waveFreq', 'length', 'rsegs', 'puff', 'ragged',
   'width', 'spread', 'clump', 'frizz', 'fly', 'volume', 'specExp', 'specStr', 'channelScale', 'bare'];
 
 test('every combination gives a complete set of finite parameters', () => {

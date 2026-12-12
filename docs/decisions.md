@@ -104,6 +104,16 @@ The plan said two half-float material textures. Measurement changed that. A vers
 
 Also decided: `npm run bench` and a rule in AGENTS.md that every engine change reports timings before and after.
 
+## 16. Beauty pass on the hair (12 December 2026)
+
+Context: Brodie set the hair's beauty as the first priority, above new features. Renders at phone size (iPhone screen, tier 1) showed three flaws: a grey haze where every strand faded out at the same length, a pale cap across the crown from the rim light, and white flecks on dark hair from highlight sparkle.
+
+Decision: strands get uneven lengths (`ragged`), the rim light is limited to the outline, and highlight variation is narrowed from 60 to 15 percent either way. A fast swipe now swings the hair. Drawing is the same speed or slightly faster.
+
+Also tried and rejected: compressing highlight peaks to remove the flecks. It cut the visible gain in shine from one drop of oil by about 18 percent, and that gain is what the oil step exists to show.
+
+Not changed: a fine crosshatch texture in the mid-lengths, seen only in software rendering. It may come from SwiftShader's handling of alpha-to-coverage, so it needs checking on a real phone before any change.
+
 ## Open questions
 
 - The visual identity: typefaces, palette and the treatment of the hair stage. Owner: Emma.

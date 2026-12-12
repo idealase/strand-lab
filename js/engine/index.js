@@ -8,7 +8,7 @@ export { pickGuidePoint } from './pick.js';
 
 /** Semantic version of the engine API and its rendered look. Bump on any change to
  *  either, record it in CHANGELOG.md, and regenerate golden images if the look changed. */
-export const ENGINE_VERSION = '2.0.0';
+export const ENGINE_VERSION = '2.1.0';
 
 /**
  * Numeric look parameters. All are tweened over about a second, unless set as instant.
@@ -34,6 +34,7 @@ export const ENGINE_VERSION = '2.0.0';
  * @property {number[]} [channelScale] visible multiplier per channel, in CHANNELS order (0 hides a substance, e.g. to compare)
  * @property {number} [bare]       shine of unoiled hair relative to oiled (below 1 shows bare hair matte)
  * @property {number} [rsegs]      rendered segments per strand
+ * @property {number} [ragged]     how unevenly strands end, 0 (all one length) to about 0.3
  * @property {number} [puff]       how far textured hair stands away from the head
  * @property {number} [frame]      visible fraction of the canvas, from the top (see setFrame)
  */
@@ -119,6 +120,6 @@ export const ENGINE_VERSION = '2.0.0';
  * @property {() => void} pause
  * @property {() => void} resume
  * @property {() => void} snap                            jump every tween to its target
- * @property {() => { outerN: number, innerN: number, tier: number }} stats
+ * @property {() => { outerN: number, innerN: number, tier: number, swinging: boolean }} stats
  * @property {() => void} destroy
  */

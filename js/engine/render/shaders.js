@@ -35,20 +35,24 @@ uniform mat4 uViewProj;
 uniform vec3 uEye;
 uniform int uSegs, uRSegs;
 uniform float uWidth, uLayer, uSpread, uClump, uFrizz, uFly;
-uniform float uCurlAmp, uCurlFreq, uWaveAmp, uWaveFreq, uLen, uTime, uPuff;
+uniform float uCurlAmp, uCurlFreq, uWaveAmp, uWaveFreq, uLen, uTime, uPuff, uRagged;
 ${RESP}
 uniform float uBare, uSpecExp;
 // Surface response, computed per vertex because substances vary only along a strand:
 // x albedo multiplier, y warmth, z specular strength multiplier, w primary lobe exponent.
 out vec4 vSurf;
-out vec3 vT; out vec3 vN; out vec3 vP; out float vAlong; out float vSide; out vec4 vRand; out float vDepth;
+out vec3 vT; out vec3 vN; out vec3 vP; out float vAlong; out float vSide; out vec4 vRand; out float vDepth; out float vEnd;
 
 void main() {
   // Render resolution (uRSegs) is decoupled from simulation resolution (uSegs):
   // curls are analytic, so tight patterns get more vertices without more physics.
   int seg = gl_VertexID >> 1;
   float side = float(gl_VertexID & 1) * 2.0 - 1.0;
-  float t = float(seg) / float(uRSegs - 1);
+  // te runs from root to this strand's own tip. Strands differ in length (uRagged), as a real
+  // cut does, so the ends finish unevenly instead of in one fading band. t is the position
+  // along the guide, used for everything tied to space: shape, curl, clumping, colour.
+  float te = float(seg) / float(uRSegs - 1);
+  float t = te * (1.0 - uRagged * pow(fract(aRand.x * 13.71 + aRand.z * 7.37), 1.6));
   float gf = t * float(uSegs - 1);
   int i0 = min(int(floor(gf)), uSegs - 2);
   float fi = gf - float(i0);
@@ -117,21 +121,22 @@ void main() {
 
   vec3 V = normalize(uEye - P);
   vec3 S = normalize(cross(Tc, V));
-  float w = uWidth * (1.0 - 0.55 * t * t) * (aRand.w > 0.5 ? 0.6 : 1.0) * (uLayer > 0.5 ? 3.4 : 1.0);
+  float w = uWidth * (1.0 - 0.55 * te * te) * (aRand.w > 0.5 ? 0.6 : 1.0) * (uLayer > 0.5 ? 3.4 : 1.0);
   P += S * side * w * 0.5;
 
-  vT = Tc; vN = N; vP = P; vAlong = t; vSide = side; vRand = aRand; vDepth = aOffset.x;
+  vT = Tc; vN = N; vP = P; vAlong = t; vSide = side; vRand = aRand; vDepth = aOffset.x; vEnd = te;
   gl_Position = uViewProj * vec4(P, 1.0);
 }`;
 
 export const FRAG = /* glsl */ `#version 300 es
 precision highp float;
 precision highp int;
-in vec3 vT; in vec3 vN; in vec3 vP; in float vAlong; in float vSide; in vec4 vRand; in float vDepth;
+in vec3 vT; in vec3 vN; in vec3 vP; in float vAlong; in float vSide; in vec4 vRand; in float vDepth; in float vEnd;
 in vec4 vSurf;
 out vec4 frag;
 uniform vec3 uEye, uL1, uL1Col, uL2, uL2Col, uAmb, uAlbedo, uTint;
 uniform float uSpecStr, uLayer, uRootDark, uTipLight, uExposure;
+uniform float uRaggedF;  // 0 with even ends, 1 at ragged 0.2 and above: shortens the end fade
 
 float sinTH(vec3 T, vec3 H) { float d = dot(T, H); return sqrt(max(1.0 - d * d, 0.0)); }
 
@@ -161,20 +166,25 @@ void main() {
   vec3 H = normalize(uL1 + V);
   float s1 = pow(sinTH(normalize(T + N * (-0.07 + jit)), H), e1);
   float s2 = pow(sinTH(normalize(T + N * (0.11 + jit)), H), e1 * 0.22);
-  float glint = 0.6 + 0.8 * fract(sin(dot(vec2(floor(vAlong * 40.0), tone * 97.0), vec2(12.9898, 78.233))) * 43758.5453);
+  // Small per-segment variation so highlights break up like real hair. Kept narrow: wider
+  // values sparkle as isolated white flecks on dark hair, which reads as dandruff.
+  float glint = 0.85 + 0.3 * fract(sin(dot(vec2(floor(vAlong * 40.0), tone * 97.0), vec2(12.9898, 78.233))) * 43758.5453);
   float lit = smoothstep(-0.25, 0.35, facing) * shade * mix(0.6, 1.0, smoothstep(-0.9, 0.7, vDepth));
   vec3 spec = (uL1Col * s1 * 0.6 + uTint * sqrt(uAlbedo) * 0.9 * s2 * glint) * str * lit;
 
   // Warm rim from behind-above, the "halo" of a salon photograph.
   vec3 H2 = normalize(uL2 + V);
-  float rim = pow(sinTH(T, H2), 90.0) * smoothstep(-0.2, 0.5, dot(N, uL2) + 0.25);
-  col += (spec + uL2Col * rim * 0.45) * (uLayer > 0.5 ? 0.25 : 1.0);
+  // Kept to the outline, where the hair turns away from the viewer, so it is a thin halo
+  // and not a pale cap across the crown.
+  float edge = pow(1.0 - abs(dot(N, V)), 2.0);
+  float rim = pow(sinTH(T, H2), 90.0) * smoothstep(-0.2, 0.5, dot(N, uL2) + 0.25) * edge;
+  col += (spec + uL2Col * rim * 0.3) * (uLayer > 0.5 ? 0.25 : 1.0);
 
   col *= mix(1.0, 0.72, smoothstep(-0.5, -4.0, vP.y));
   col *= uExposure;
   col = (col * (2.51 * col + 0.03)) / (col * (2.43 * col + 0.59) + 0.14);
   col = pow(clamp(col, 0.0, 1.0), vec3(1.0 / 2.2));
 
-  float alpha = (1.0 - smoothstep(0.8, 1.0, vAlong) * 0.75) * (1.0 - smoothstep(0.7, 1.0, abs(vSide)) * 0.5);
+  float alpha = (1.0 - smoothstep(mix(0.8, 0.9, uRaggedF), 1.0, vEnd) * 0.75) * (1.0 - smoothstep(0.7, 1.0, abs(vSide)) * 0.5);
   frag = vec4(col * alpha, alpha);
 }`;

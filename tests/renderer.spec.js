@@ -52,3 +52,22 @@ test('the palm deposits only what it holds while strokes work it through', async
   // Within 0.1 percent: float32 storage and spreading round a little, but nothing is lost.
   expect(Math.abs((r.onHair + r.left) / r.loaded - 1)).toBeLessThan(0.001);
 });
+
+test('a fast sideways swipe flings the hair, a slow drag does not', async ({ page }) => {
+  // Few frames and a small page, so software rendering does not starve the pointer events.
+  await page.setViewportSize({ width: 480, height: 600 });
+  await page.goto('/lab/renderer.html?tier=0&frames=5&hideui');
+  await page.waitForFunction(() => !!window.hair);
+  const box = await page.locator('#hair').boundingBox();
+  const y = box.y + box.height * 0.45;
+  // Slow: 300 px over about 1.5 s.
+  await page.mouse.move(box.x + box.width * 0.2, y); await page.mouse.down();
+  for (let i = 1; i <= 15; i++) { await page.mouse.move(box.x + box.width * 0.2 + i * 20, y); await page.waitForTimeout(100); }
+  await page.mouse.up();
+  expect(await page.evaluate(() => window.hair.stats().swinging)).toBe(false);
+  // Fast: the width of the hair in a few frames.
+  await page.mouse.move(box.x + box.width * 0.15, y); await page.mouse.down();
+  for (let i = 1; i <= 4; i++) { await page.mouse.move(box.x + box.width * (0.15 + i * 0.17), y); await page.waitForTimeout(16); }
+  await page.mouse.up();
+  expect(await page.evaluate(() => window.hair.stats().swinging)).toBe(true);
+});
