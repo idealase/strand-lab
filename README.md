@@ -54,10 +54,11 @@ The hair renderer has its own test page at http://localhost:4173/lab/renderer.ht
 | `js/content.js` | Products and directions sourced from kerastase.com.au, goals, and the stylist's starting template |
 | `js/engine/` | The WebGL2 hair engine and its physics, used only through `js/engine/index.js` |
 | `js/data/looks.js` | Shade, pattern and thickness presets for the engine |
-| `js/practice/oil.js` | The oil practice step |
+| `js/data/substances.js` | How water and oil behave and look on the hair |
+| `js/practice/` | Practice steps: the oil step, and tools such as the palm in `tools/` |
 | `lab/renderer.html` | Test page for the hair engine |
 | `tests/` | Playwright tests, and Node unit tests for the physics in `tests/unit/` |
-| `scripts/` | Local server, asset hash stamping and payload budget check |
+| `scripts/` | Local server, asset hash stamping, payload budget check and the engine benchmark |
 | `assets/` | Fonts (OFL licensed), the fallback image and the favicon |
 | `docs/` | Architecture and decision log |
 

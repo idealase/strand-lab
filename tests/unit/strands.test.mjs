@@ -1,7 +1,8 @@
 // Physics invariants and determinism of the guide-strand simulation. Runs in Node, no browser.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createSim } from '../../js/engine/sim/strands.js';
+import { createSim, CHANNELS } from '../../js/engine/sim/strands.js';
+import { SUBSTANCES } from '../../js/data/substances.js';
 
 const make = () => { const sim = createSim({ cols: 16, rows: 7, segs: 24, length: 4.2 }); sim.settle(240); return sim; };
 const HEAD = { sx: 0.92, sy: 1.04, sz: 1.0 };
@@ -69,9 +70,68 @@ test('a simulation step stays under 2 ms', () => {
 
 test('spreading oil along and between strands conserves it (within 0.1 percent over 10 s)', () => {
   const sim = make();
+  sim.setPhysical('oil', SUBSTANCES.oil.physical);
   for (let g = 0; g < sim.G; g++) for (let s = 10; s < 16; s++) sim.oil[g * sim.S + s] = 1;
-  const total = () => sim.oil.reduce((a, b) => a + b, 0);
-  const before = total();
+  sim.touch('oil');
+  const before = sim.total('oil');
   for (let i = 0; i < 600; i++) sim.step(1 / 60);
-  assert.ok(Math.abs(total() / before - 1) < 0.001, `before ${before}, after ${total()}`);
+  assert.ok(Math.abs(sim.total('oil') / before - 1) < 0.001, `before ${before}, after ${sim.total('oil')}`);
+});
+
+const wired = () => { const sim = make(); for (const [c, d] of Object.entries(SUBSTANCES)) sim.setPhysical(c, d.physical); return sim; };
+
+test('a deposit adds exactly the amount asked for, unless points are full', () => {
+  const sim = wired(), i = (40 * sim.S + 14) * 3, at = [sim.pos[i], sim.pos[i + 1], sim.pos[i + 2]];
+  const done = sim.deposit('oil', at, 3, 0.5);
+  assert.ok(Math.abs(done - 3) < 1e-4, `deposited ${done}`);
+  assert.ok(Math.abs(sim.total('oil') - 3) < 1e-3, `total ${sim.total('oil')}`);
+  // A huge deposit in a small radius stops at each point's maximum and reports what went on.
+  const big = sim.deposit('oil', at, 1e6, 0.3);
+  assert.ok(big < 1e6 && big > 0);
+  assert.ok(Math.abs(sim.total('oil') - 3 - big) < 1e-2);
+  for (const v of sim.ch.oil) assert.ok(v <= SUBSTANCES.oil.physical.max + 1e-6);
+});
+
+test('water evaporates at its set rate and nothing else is lost', () => {
+  const sim = wired();
+  sim.fill('water', 1, 'all');
+  const before = sim.total('water');
+  for (let i = 0; i < 600; i++) sim.step(1 / 60);
+  const expected = before * Math.exp(-SUBSTANCES.water.physical.evaporate * 10);
+  assert.ok(Math.abs(sim.total('water') / expected - 1) < 0.002, `${sim.total('water')} vs ${expected}`);
+});
+
+test('wet hair hangs lower and lies flatter at the crown than dry hair', () => {
+  const dry = wired(), wet = wired();
+  wet.fill('water', 1.8, 'all');
+  for (let i = 0; i < 600; i++) { dry.step(1 / 60); wet.step(1 / 60); }
+  const meanY = (sim, s) => { let y = 0; for (let g = 0; g < sim.G; g++) y += sim.pos[(g * sim.S + s) * 3 + 1]; return y / sim.G; };
+  const crownLift = (sim) => { let d = 0; for (let g = 0; g < sim.cols; g++) { const i = (g * sim.S + 4) * 3; d += Math.hypot(sim.pos[i] / HEAD.sx, sim.pos[i + 1] / HEAD.sy, sim.pos[i + 2] / HEAD.sz); } return d / sim.cols; };
+  assert.ok(meanY(wet, wet.S - 1) < meanY(dry, dry.S - 1), "tips hang lower");
+  assert.ok(crownLift(wet) < crownLift(dry), 'crown lies flatter');
+});
+
+test('an empty channel costs nothing: dry steps skip substance work', () => {
+  const sim = wired();
+  for (const c of CHANNELS) assert.equal(sim.total(c), 0);
+  assert.equal(sim.active.size, 0);
+  sim.fill('oil', 1); sim.clear('oil');
+  assert.equal(sim.active.size, 0);
+});
+
+test('a step with oil and water on the hair stays under 2 ms', () => {
+  const sim = wired();
+  sim.fill('oil', 1); sim.fill('water', 1, 'all');
+  for (let i = 0; i < 60; i++) sim.step(1 / 60);
+  const t0 = performance.now();
+  for (let i = 0; i < 300; i++) sim.step(1 / 60);
+  const ms = (performance.now() - t0) / 300;
+  console.log(`# physics step with oil and water: ${ms.toFixed(3)} ms`);
+  assert.ok(ms < 2, `${ms.toFixed(3)} ms per step`);
+});
+
+test('unknown channels and parameters are rejected', () => {
+  const sim = make();
+  assert.throws(() => sim.fill('glitter', 1), /Unknown channel/);
+  assert.throws(() => sim.setPhysical('oil', { stickiness: 1 }), /Unknown physical parameter/);
 });

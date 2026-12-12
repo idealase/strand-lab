@@ -21,6 +21,7 @@
   <label>Pattern <select name="pattern"><option>straight</option><option selected>wavy</option><option>curly</option><option>coily</option></select></label>
   <label>Texture <select name="texture"><option>fine</option><option selected>medium</option><option>thick</option></select></label>
   <label>Oil (drops, preview) <input name="oil" type="range" min="0" max="3" step="0.5" value="0"></label>
+  <label>Water (0 dry, 1 damp, 1.8 wet) <input name="water" type="range" min="0" max="2" step="0.1" value="0"></label>
   <label>Mode <select name="mode"><option>light</option><option>apply</option></select></label>
   <label>View <select name="view"><option>portrait</option><option>lengths</option></select></label>
   <div class="row"><button type="button" id="drop">+1 drop</button><button type="button" id="swish">Swish</button><button type="submit">Apply</button></div>
@@ -30,8 +31,10 @@
   import { createHairEngine } from '../js/engine/index.js';
   import { lookParams, TEXTURES } from '../js/data/looks.js';
   import { createOilPractice } from '../js/practice/oil.js';
+  import { applySubstances } from '../js/data/substances.js';
   const q = new URLSearchParams(location.search);
   const hair = createHairEngine(document.getElementById('hair'), { preserve: q.has('preserve'), tier: q.has('tier') ? Number(q.get('tier')) : undefined, maxFrames: Number(q.get('frames')) || 0, clock: q.get('clock') === 'manual' ? 'manual' : 'real' });
+  applySubstances(hair);
   const f = document.getElementById('bench');
   const look = { shade: 'brunette', pattern: 'wavy', texture: 'medium', concern: null, treated: false, age: 0, apply: false, comparing: false };
   const oil = createOilPractice(hair, { capacity: () => TEXTURES[look.texture].capacity });
@@ -43,11 +46,12 @@
     hair.setMode(f.mode.value); hair.setView(f.view.value);
   };
   f.addEventListener('submit', (e) => { e.preventDefault(); sync(); });
-  f.addEventListener('change', (e) => { sync(); if (e.target.name === 'oil') oil.fill(Number(f.oil.value)); });
+  f.addEventListener('change', (e) => { sync(); if (e.target.name === 'oil') oil.fill(Number(f.oil.value)); if (e.target.name === 'water') hair.fill('water', Number(f.water.value), 'all'); });
   document.getElementById('drop').addEventListener('click', () => oil.dispense(1));
   document.getElementById('swish').addEventListener('click', () => hair.swish());
   sync();
   if (q.get('oil')) { f.oil.value = q.get('oil'); oil.fill(Number(q.get('oil'))); }
+  if (q.get('water')) { f.water.value = q.get('water'); hair.fill('water', Number(q.get('water')), 'all'); }
   if (q.has('hideui')) f.style.display = 'none';
   if (q.get('concern')) { look.concern = q.get('concern'); hair.setLook(lookParams(look)); }
   if (q.get('clock') === 'manual') {
@@ -62,7 +66,7 @@
     let n = 0, t0 = performance.now();
     (function fps() {
       n++; const t = performance.now();
-      if (t - t0 > 1000) { const c = oil.coverage(); stats.value = `${Math.round(n * 1000 / (t - t0))} fps · ${hair.stats().outerN} strands · oil ${c.lengths.toFixed(2)}/${c.roots.toFixed(2)}`; n = 0; t0 = t; }
+      if (t - t0 > 1000) { const c = oil.coverage(); stats.value = `${Math.round(n * 1000 / (t - t0))} fps · ${hair.stats().outerN} strands · oil ${c.lengths.toFixed(2)}/${c.roots.toFixed(2)} · water ${hair.read('water', 'all').toFixed(2)}`; n = 0; t0 = t; }
       requestAnimationFrame(fps);
     })();
   }

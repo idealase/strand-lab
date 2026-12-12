@@ -2,6 +2,18 @@
 
 The engine's version is `ENGINE_VERSION` in `index.js`. Bump it for any change to the public API or to the rendered look, and regenerate the golden images when the look changes.
 
+## 2.0.0 (12 December 2026)
+
+Substance channels. Oil renders the same as in 1.0 (dry and one-drop golden scenes byte-identical, the two-drop scene within tolerance).
+
+- Five channels on every guide point: `water`, `oil`, `film`, `foam`, `protect` (`CHANNELS`). The engine has no built-in substances: `setSubstance(channel, { physical, visual })` describes each one.
+- Generic physics per channel: weight, flattening at the roots (now also letting hair lie closer to the head), softening, spreading, evaporation and a per-point maximum. Empty channels cost nothing per step.
+- Generic visual responses in the vertex shader, as dot products over channels, including the new `loosen`.
+- New: `fill`, `clear`, `read`, `total`, `deposit`, `pick` (and the pure `pickGuidePoint`), `setBrush`, `loadBrush`, `brush`, `on('change')`, look parameter `channelScale`.
+- Removed: `fillOil`, `clearOil`, `addToBrush`, `coverage`, `on('oil')`, look parameter `oilScale`.
+- Strokes deposit only what a point can hold and take exactly that from the brush, so nothing is lost.
+- Drawing time within measurement noise of 1.0. Physics 0.75 ms per step dry, 0.85 ms with oil and water.
+
 ## 1.0.0 (12 December 2026)
 
 First versioned release, moved from `js/hair/` with no change to the rendered look (all ten golden scenes byte-identical before and after).

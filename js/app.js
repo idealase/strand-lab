@@ -1,5 +1,6 @@
 import { createHairEngine, webgl2Supported } from './engine/index.js';
 import { lookParams, TEXTURES } from './data/looks.js';
+import { applySubstances } from './data/substances.js';
 import { createOilPractice } from './practice/oil.js';
 import {
   composeRitual, PRODUCTS, CONCERNS, KINDS, DROPS, WHERE_LABELS, WHEN_LABELS,
@@ -33,6 +34,7 @@ try {
   if (!webgl2Supported()) throw new Error('no webgl2');
   const q = new URLSearchParams(location.search);
   hair = createHairEngine(canvas, { tier: q.has('tier') ? Number(q.get('tier')) : undefined, maxFrames: Number(q.get('frames')) || 0 });
+  applySubstances(hair);
 } catch {
   app.classList.add('static');
   canvas.remove();
@@ -41,7 +43,10 @@ try {
   img.className = 'poster'; img.alt = ''; img.src = 'assets/poster.webp';
   $('#stage').prepend(img);
   const noop = () => {};
-  hair = { setFrame: noop, setLook: noop, setView: noop, setMode: noop, fillOil: noop, clearOil: noop, addToBrush: noop, swish: noop, autoApply: noop, on: () => noop, lengthPoints: 1, coverage: () => ({ lengths: 0, roots: 0, brush: 0 }) };
+  hair = {
+    setFrame: noop, setLook: noop, setView: noop, setMode: noop, swish: noop, autoApply: noop, on: () => noop,
+    setSubstance: noop, setBrush: noop, loadBrush: noop, fill: noop, clear: noop, read: () => 0, lengthPoints: 1, brush: { channel: 'oil', supply: 0 },
+  };
 }
 const oil = createOilPractice(hair, { capacity: () => TEXTURES[state.texture].capacity });
 
@@ -316,8 +321,8 @@ dropBtn.addEventListener('keyup', release);
 
 const cmp = $('#compare');
 // Snaps rather than tweens, so the difference reads.
-const cmpOn = (e) => { e.preventDefault(); updateLook({ comparing: true }, ['oilScale']); cmp.textContent = 'Showing without oil'; };
-const cmpOff = () => { updateLook({ comparing: false }, ['oilScale']); cmp.textContent = 'Hold to see without oil'; };
+const cmpOn = (e) => { e.preventDefault(); updateLook({ comparing: true }, ['channelScale']); cmp.textContent = 'Showing without oil'; };
+const cmpOff = () => { updateLook({ comparing: false }, ['channelScale']); cmp.textContent = 'Hold to see without oil'; };
 cmp.addEventListener('pointerdown', cmpOn);
 for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) cmp.addEventListener(ev, cmpOff);
 cmp.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) cmpOn(e); });

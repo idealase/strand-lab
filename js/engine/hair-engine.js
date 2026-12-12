@@ -2,9 +2,10 @@
 // Real-time hair engine. Internal module: import from ./index.js.
 // The engine knows hair, not products or screens. Its look is a set of numeric parameters
 // (see HairLook in index.js) that tween smoothly, so changing curl lets the hair visibly curl.
-import { createSim } from './sim/strands.js';
+import { createSim, CHANNELS } from './sim/strands.js';
+import { pickGuidePoint } from './pick.js';
 import { VERT, FRAG } from './render/shaders.js';
-import { perspective, lookAt, mul, v3, rng, clamp, lerp, smoothstep } from './math.js';
+import { perspective, lookAt, mul, v3, rng, clamp, lerp } from './math.js';
 
 /** @typedef {{ target: number[], dist: number, yaw: number, pitch: number, fov: number, follow?: boolean }} View */
 /** @type {Record<string, View>} */
@@ -48,7 +49,23 @@ export function createHairEngine(canvas, opts = {}) {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     return t;
   };
-  const texPos = mkTex(), texTan = mkTex(), texNrm = mkTex();
+  const texPos = mkTex(), texTan = mkTex(), texNrm = mkTex(), texMatA = mkTex();
+
+  // --- substance responses (see the uR layout in render/shaders.js)
+  const VISUAL_KEYS = ['clump', 'settle', 'tame', 'relax', 'darken', 'warm', 'gloss', 'sharpen', 'coat', 'excessClump', 'excessRelax', 'excessDarken', 'greasy', 'loosen'];
+  // Coefficients by response: uR[n] = water, oil, film, foam, and uRP[n] = protect.
+  const respR = new Float32Array(VISUAL_KEYS.length * 4), respP = new Float32Array(VISUAL_KEYS.length);
+  /** Describe how a channel behaves (physical) and looks (visual). Unknown names throw. */
+  function setSubstance(channel, { physical = {}, visual = {} } = {}) {
+    const c = CHANNELS.indexOf(channel);
+    if (c < 0) throw new Error(`Unknown channel: ${channel}`);
+    sim.setPhysical(channel, physical);
+    for (const [key, value] of Object.entries(visual)) {
+      const n = VISUAL_KEYS.indexOf(key);
+      if (n < 0) throw new Error(`Unknown visual parameter for ${channel}: ${key}`);
+      if (c < 4) respR[n * 4 + c] = value; else respP[n] = value;
+    }
+  }
 
   // --- strands
   const vaoOuter = buildStrands(gl, sim, outerN, 7, 1.0);
@@ -58,7 +75,8 @@ export function createHairEngine(canvas, opts = {}) {
   const P = {
     albedo: [0.062, 0.033, 0.021], tint: [0.9, 0.6, 0.42], root: 0.75, tip: 1.25,
     rsegs: 36, puff: 0.06, curlAmp: 0, curlFreq: 0.8, waveAmp: 0.075, waveFreq: 0.62, frizz: 0.42, fly: 0.55, length: 4.1, volume: 0.4,
-    width: 1, spread: 0.15, clump: 0.18, specExp: 90, specStr: 0.55, exposure: 1.0, oilScale: 1, bare: 1, frame: 1,
+    width: 1, spread: 0.15, clump: 0.18, specExp: 90, specStr: 0.55, exposure: 1.0, bare: 1, frame: 1,
+    channelScale: CHANNELS.map(() => 1),
   };
   const T = structuredClone(P);
   const cam = { ...VIEWS.portrait }, camT = { ...VIEWS.portrait };
@@ -75,31 +93,16 @@ export function createHairEngine(canvas, opts = {}) {
     }
   }
 
-  // --- oil on the strands, and the brush that strokes deposit from
-  // Oil is measured in units per guide point: 1.0 reads as well oiled, above about 1.3 as heavy.
-  // The engine knows nothing about drops or products. The practice layer converts drops to units.
-  const brush = { supply: 0 };
-  const mid = new Float32Array(S); for (let s = 0; s < S; s++) mid[s] = smoothstep(0.22, 0.5, s / (S - 1));
-  /** Sum of the mid-lengths-and-ends profile over all guide points (units for 1.0 everywhere on the lengths). */
-  let lenPoints = 0; for (let s = 0; s < S; s++) lenPoints += mid[s]; lenPoints *= G;
-  function fillOil(units) {
-    for (let g = 0; g < G; g++) for (let s = 0; s < S; s++) sim.oil[g * S + s] = units * mid[s];
-    brush.supply = 0;
-  }
-  function coverage() {
-    let lengths = 0, nl = 0, roots = 0, nr = 0;
-    for (let g = 0; g < G; g++) for (let s = 0; s < S; s++) {
-      const o = sim.oil[g * S + s];
-      if (s / (S - 1) < 0.22) { roots += o; nr++; } else { lengths += o; nl++; }
-    }
-    return { lengths: lengths / nl, roots: roots / nr, brush: brush.supply };
-  }
+  // --- the brush: whatever is on the client's palm, deposited by strokes in apply mode.
+  // The engine knows nothing about drops or products. The practice layer converts to units.
+  const brush = { channel: 'oil', supply: 0, rate: 0.26 };
+  const listeners = { change: new Set() };
+  const emit = (channel, source) => { for (const cb of listeners.change) cb({ channel, source }); };
 
   // --- interaction
   const strokes = []; // pending {x,y,dx,dy} in NDC
   let swishT = -1, dragging = false, lastPt = null;
   const auto = []; // queued synthetic strokes for "do it for me"
-  const listeners = { oil: new Set() };
 
   // Pointer position in the visible region's coordinates (see setFrame), -1..1 on both axes.
   function ndc(e) {
@@ -132,6 +135,7 @@ export function createHairEngine(canvas, opts = {}) {
     }
     if (!strokes.length || !basis) return;
     const { f, r, u, tanH, aspect } = basis;
+    let deposited = false;
     for (const st of strokes.splice(0)) {
       const dir = v3.norm(v3.add(f, v3.add(v3.scale(r, st.x * tanH * aspect), v3.scale(u, st.y * tanH))));
       const push = v3.add(v3.scale(r, st.dx * cam.dist * tanH * aspect), v3.scale(u, st.dy * cam.dist * tanH));
@@ -146,17 +150,18 @@ export function createHairEngine(canvas, opts = {}) {
         const gain = mode === 'apply' ? 0.5 : 0.7;
         pos[i] += push[0] * w * gain; pos[i + 1] += push[1] * w * gain; pos[i + 2] += push[2] * w * gain;
         if (mode === 'apply') {
-          // Combing settles the strand (damps sideways motion), and deposits oil from the palms.
+          // Combing settles the strand (damps sideways motion) and deposits whatever is on the brush.
           prev[i] = lerp(prev[i], pos[i], 0.3 * w); prev[i + 2] = lerp(prev[i + 2], pos[i + 2], 0.3 * w);
           if (brush.supply > 0) {
-            const amt = Math.min(brush.supply, 0.26 * w * Math.min(3, Math.hypot(st.dx, st.dy) / 0.015));
-            sim.oil[k] = Math.min(2.6, sim.oil[k] + amt);
-            brush.supply -= amt;
+            // Deposit only what the point can hold, so nothing on the brush is lost.
+            const a = sim.ch[brush.channel], cap = sim.physical(brush.channel).max;
+            const amt = Math.min(brush.supply, brush.rate * w * Math.min(3, Math.hypot(st.dx, st.dy) / 0.015), Math.max(0, cap - a[k]));
+            a[k] += amt; brush.supply -= amt; deposited = true;
           }
         }
       }
     }
-    if (mode === 'apply') for (const cb of listeners.oil) cb(coverage());
+    if (deposited) { sim.touch(brush.channel); emit(brush.channel, 'brush'); }
   }
 
   // --- size
@@ -179,14 +184,14 @@ export function createHairEngine(canvas, opts = {}) {
     // Tween parameters (critically damped feel, ~1.1 s).
     const k = 1 - Math.exp(-dt / 0.38);
     for (const key of Object.keys(T)) {
-      if (Array.isArray(T[key])) for (let i = 0; i < 3; i++) P[key][i] += (T[key][i] - P[key][i]) * k;
+      if (Array.isArray(T[key])) for (let i = 0; i < T[key].length; i++) P[key][i] += (T[key][i] - P[key][i]) * k;
       else P[key] += (T[key] - P[key]) * k;
     }
     if (camT.follow) camT.target[1] = 0.1 - P.length * 0.52;
     for (let i = 0; i < 3; i++) cam.target[i] += (camT.target[i] - cam.target[i]) * k;
     for (const key of ['dist', 'yaw', 'pitch', 'fov']) cam[key] += (camT[key] - cam[key]) * k;
     if (mode === 'apply' && !dragging) {
-      // In the oil step, keep the highlight band on the lengths and drift it slowly,
+      // In apply mode, keep the highlight band on the lengths and drift it slowly,
       // so glints move across the hair and the gain in shine is easy to see.
       lightT.x = -0.28 + Math.sin(simTime * 0.35) * 0.12;
       lightT.y = -0.2 + Math.sin(simTime * 0.55) * 0.14;
@@ -247,11 +252,26 @@ export function createHairEngine(canvas, opts = {}) {
     gl.bindTexture(gl.TEXTURE_2D, texPos); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, S, G, gl.RGBA, gl.FLOAT, sim.packed);
     gl.bindTexture(gl.TEXTURE_2D, texTan); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, S, G, gl.RGBA, gl.FLOAT, sim.tan);
     gl.bindTexture(gl.TEXTURE_2D, texNrm); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, S, G, gl.RGBA, gl.FLOAT, sim.nrm);
+    const matOn = sim.active.has('foam') || sim.active.has('protect');
+    if (matOn && sim.packMaterials()) {
+      // Foam and protect change only while on the hair, so most frames upload nothing here.
+      gl.bindTexture(gl.TEXTURE_2D, texMatA); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, S, G, gl.RGBA, gl.FLOAT, sim.matA);
+    }
 
     gl.useProgram(prog);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texPos); gl.uniform1i(U.uPos, 0);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, texTan); gl.uniform1i(U.uTan, 1);
     gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, texNrm); gl.uniform1i(U.uNrm, 2);
+    gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, texMatA); gl.uniform1i(U.uMatA, 3);
+    gl.uniform4fv(U['uR[0]'], respR); gl.uniform1fv(U['uRP[0]'], respP); gl.uniform1fv(U['uChScale[0]'], P.channelScale);
+    gl.uniform1i(U.uMatOn, matOn ? 1 : 0);
+    let anyMat = false;
+    for (let c = 0; c < CHANNELS.length && !anyMat; c++) {
+      if (!sim.active.has(CHANNELS[c]) || !P.channelScale[c]) continue;
+      for (let n = 0; n < respP.length; n++) if (c < 4 ? respR[n * 4 + c] : respP[n]) { anyMat = true; break; }
+    }
+    gl.uniform1i(U.uAnyMat, anyMat ? 1 : 0);
+
     gl.uniformMatrix4fv(U.uViewProj, false, viewProj);
     gl.uniform3fv(U.uEye, eye);
     const R = Math.round(T.rsegs);
@@ -260,7 +280,7 @@ export function createHairEngine(canvas, opts = {}) {
     gl.uniform1f(U.uFrizz, P.frizz); gl.uniform1f(U.uFly, P.fly);
     gl.uniform1f(U.uCurlAmp, P.curlAmp); gl.uniform1f(U.uCurlFreq, P.curlFreq);
     gl.uniform1f(U.uWaveAmp, P.waveAmp); gl.uniform1f(U.uWaveFreq, P.waveFreq);
-    gl.uniform1f(U.uOilScale, P.oilScale); gl.uniform1f(U.uLen, P.length); gl.uniform1f(U.uPuff, P.puff); gl.uniform1f(U.uTime, reduced ? 0 : time);
+    gl.uniform1f(U.uLen, P.length); gl.uniform1f(U.uPuff, P.puff); gl.uniform1f(U.uTime, reduced ? 0 : time);
     gl.uniform3fv(U.uL1, L1); gl.uniform3fv(U.uL1Col, [1.55, 1.38, 1.18]);
     gl.uniform3fv(U.uL2, L2); gl.uniform3fv(U.uL2Col, [1.6, 1.25, 0.9]);
     gl.uniform3fv(U.uAmb, [0.13, 0.115, 0.11]);
@@ -293,10 +313,33 @@ export function createHairEngine(canvas, opts = {}) {
       if (m === 'light') { lightT.x = -0.35; lightT.y = 0.15; }
     },
     setLight(x, y) { lightT.x = x; lightT.y = y; },
-    fillOil, coverage,
-    lengthPoints: lenPoints,
-    clearOil() { sim.oil.fill(0); brush.supply = 0; },
-    addToBrush(units) { brush.supply += units; for (const cb of listeners.oil) cb(coverage()); },
+    channels: CHANNELS,
+    setSubstance,
+    fill(channel, units, where = 'lengths') { sim.fill(channel, units, where); emit(channel, 'fill'); },
+    clear(channel) { sim.clear(channel); if (!channel || channel === brush.channel) brush.supply = 0; emit(channel || 'all', 'clear'); },
+    read: (channel, where = 'lengths') => sim.read(channel, where),
+    total: (channel) => sim.total(channel),
+    deposit({ channel, at, amount, radius = 0.4 }) {
+      const point = Array.isArray(at) ? at : at?.point;
+      if (!point) return 0;
+      const done = sim.deposit(channel, point, amount, radius);
+      if (done > 0) emit(channel, 'deposit');
+      return done;
+    },
+    pick(clientX, clientY, { radius = 28 } = {}) {
+      if (!viewProj) return { kind: 'none' };
+      const r = canvas.getBoundingClientRect();
+      const x = ((clientX - r.left) / r.width) * 2 - 1, y = -(((clientY - r.top) / r.height) * 2 - 1);
+      const hit = pickGuidePoint(sim.pos, G, S, viewProj, x, y, r.width, r.height, radius);
+      return hit ? { kind: 'strand', ...hit } : { kind: 'none' };
+    },
+    lengthPoints: sim.lengthPoints,
+    setBrush({ channel, rate }) {
+      if (channel !== undefined) { if (!CHANNELS.includes(channel)) throw new Error(`Unknown channel: ${channel}`); if (channel !== brush.channel) brush.supply = 0; brush.channel = channel; }
+      if (rate !== undefined) brush.rate = rate;
+    },
+    loadBrush(units) { brush.supply += units; emit(brush.channel, 'brush'); },
+    get brush() { return { ...brush }; },
     swish() { if (!reduced) swishT = 0; },
     // Manual clock: run the simulation forward in fixed 1/60 s steps, then draw one frame.
     advance(seconds) { const n = Math.round(seconds * 60); for (let i = 0; i < n; i++) update(1 / 60); },

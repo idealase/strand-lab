@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { lookParams, SHADES, PATTERNS, TEXTURES } from '../../js/data/looks.js';
 
 const KEYS = ['albedo', 'tint', 'root', 'tip', 'curlAmp', 'curlFreq', 'waveAmp', 'waveFreq', 'length', 'rsegs', 'puff',
-  'width', 'spread', 'clump', 'frizz', 'fly', 'volume', 'specExp', 'specStr', 'oilScale', 'bare'];
+  'width', 'spread', 'clump', 'frizz', 'fly', 'volume', 'specExp', 'specStr', 'channelScale', 'bare'];
 
 test('every combination gives a complete set of finite parameters', () => {
   for (const shade of Object.keys(SHADES)) for (const pattern of Object.keys(PATTERNS)) for (const texture of Object.keys(TEXTURES))
@@ -18,7 +18,7 @@ test('every combination gives a complete set of finite parameters', () => {
 
 test('comparing removes the oil, and the oil step shows bare hair matte', () => {
   const base = { shade: 'brunette', pattern: 'wavy', texture: 'fine' };
-  assert.equal(lookParams({ ...base, comparing: true }).oilScale, 0);
+  assert.equal(lookParams({ ...base, comparing: true }).channelScale[1], 0);
   assert.equal(lookParams({ ...base, apply: true }).bare, 0.38);
   assert.equal(lookParams(base).bare, 1);
 });

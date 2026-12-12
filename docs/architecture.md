@@ -13,11 +13,14 @@ css/app.css         layout and components
 js/app.js           screen flow, state, links, routine builder
 js/content.js       products, goals, labels, stylist starting template
 js/data/looks.js    shade, pattern and thickness presets, and lookParams()
+js/data/substances.js  how water and oil behave and look on the hair
 js/practice/oil.js  the oil step: drops in the palm, converted to engine units
+js/practice/tools/palm.js  the palm tool: loads the engine's brush with a substance
 js/engine/
   index.js          public API of the hair engine, its version and JSDoc types
   hair-engine.js    WebGL2 setup, look tweening, camera, interaction, draw loop
-  sim/strands.js    guide-strand physics and oil storage
+  sim/strands.js    guide-strand physics and substance channels
+  pick.js           screen-space picking of guide points
   render/shaders.js vertex and fragment shaders for the strands
   math.js           vector and matrix helpers, seeded random numbers
   CHANGELOG.md      engine versions
@@ -80,11 +83,11 @@ The hair engine draws a head of hair from behind, in real time, with WebGL2. It 
 - points two apart resist bending, more strongly near the root
 - points are pushed out of an ellipsoid head and a neck and shoulder shape
 
-The simulation also stores oil per guide point and spreads it slowly to neighbouring points and along the strand, as combing would. Spreading conserves the total amount of oil.
+The simulation also stores substances per guide point (see Substances below).
 
-After each step it computes a tangent and an outward normal for every guide point and packs positions, oil, tangents and normals into three floating-point textures.
+After each step it computes a tangent and an outward normal for every guide point and packs positions, tangents, normals and the common substances into three floating-point textures.
 
-One step takes about 0.85 ms in Node on a two-core machine. It took 2.7 ms until version 1.0.0 replaced `Math.hypot` with `Math.sqrt` of the sum of squares, which V8 runs about three times faster and which gave bit-identical positions over 840 steps.
+One step takes about 0.75 ms in Node on a two-core machine with dry hair, and about 0.85 ms with oil and water on it. Channels that hold nothing cost nothing per step. It took 2.7 ms until version 1.0.0 replaced `Math.hypot` with `Math.sqrt` of the sum of squares, which V8 runs about three times faster and which gave bit-identical positions over 840 steps.
 
 ### Drawing
 
@@ -104,24 +107,48 @@ The words the app uses live in `js/data/looks.js`. `lookParams(description)` tur
 - `concern` gives a believable "before": dull, frizzy, flat or with more flyaways.
 - `treated` removes most of that effect, to show the hair after the stylist's routine.
 - `age` (0 or 1) shows day three, with less shine and some frizz returning.
-- `apply` shows unoiled hair matte during the oil step, and `comparing` hides the oil while the client holds the compare button.
+- `apply` shows uncoated hair matte during the oil step, and `comparing` hides the oil while the client holds the compare button.
 
-### Oil model
+### Substances
 
-Oil is measured in engine units per guide point. About 1.0 reads as well oiled and above about 1.3 as heavy. The engine has a brush: `addToBrush(units)` loads it, and strokes in apply mode deposit from it onto the points they pass. `lengthPoints` is the number of units needed to bring every point on the lengths to 1.0.
+The engine stores five substance channels on every guide point: `water`, `oil`, `film`, `foam` and `protect` (`CHANNELS` in `js/engine/index.js`). All use one unit: 1.0 is the amount the label describes, spread as the label describes, and above 1.0 is too much. Film, foam and protect are stored and can be deposited and read, but have no look or behaviour yet. They are for conditioner and masks, shampoo lather and heat protection in later phases.
 
-Drops belong to the practice layer. `createOilPractice(engine, { capacity })` in `js/practice/oil.js` converts drops to units. One drop brings the lengths of fine hair to about 1.0. Medium and thick hair have more surface (capacity 1.7 and 2.2 in `TEXTURES`), so the same drop spreads thinner.
+The engine has no built-in substances. A channel does nothing until `setSubstance(channel, { physical, visual })` describes it. `js/data/substances.js` holds the descriptions and `applySubstances(engine)` gives them to an engine. Its numbers are visual tuning set on the lab page, not product claims.
 
-Oil on the hair:
+Physical coefficients drive generic behaviour in `js/engine/sim/strands.js`:
 
-- reduces frizz and flyaways and clumps strands together
-- makes the highlight brighter and slightly sharper
-- deepens and warms the colour
-- makes the hair hang heavier and swing more slowly
+- `weight` and `excessWeight` make hair hang heavier and swing more slowly
+- `flatten` lowers lift at the roots and lets hair lie closer to the head
+- `soften` lowers bending stiffness
+- `spread` diffuses the substance along and between strands, as combing would, without changing the total
+- `evaporate` removes a fraction per second
+- `max` caps what one point can hold
 
-Beyond the hair's capacity, the highlight turns broad and dull and the strands go stringy, which reads as greasy.
+Visual coefficients drive generic response functions in the vertex shader. Amounts up to 1 unit drive clump, settle (frizz), tame (flyaways), relax (puff), darken, warm, gloss, sharpen, coat and loosen (waves and curls drop). The amount above 1 drives excess clump, relax, darken and greasy (a broad, dull highlight). Each response is a dot product of its coefficients with the channel amounts, so a channel with zero coefficients adds exactly nothing. That is why the oil scenes rendered byte-identical after oil moved from hard-coded shader terms to these functions.
+
+Oil, as described in `substances.js`, reduces frizz and flyaways, clumps strands, brightens and sharpens the highlight, deepens and warms the colour and adds weight. Beyond the hair's capacity the highlight turns broad and dull and the strands go stringy, which reads as greasy.
+
+Water at 1.0 is towel-dried hair and at 1.8 hair straight from the shower. It darkens the colour, tightens the highlight, clumps strands into locks, settles frizz, loosens waves, adds weight and flattens the crown. It evaporates with a time constant of about 25 minutes.
+
+`fill(channel, units, 'lengths' or 'all')` sets a channel directly, for stills, tests and hair states. `read(channel, region)` returns the average over the roots, the lengths or all points, and `total(channel)` the sum. `deposit({ channel, at, amount, radius })` spreads an amount around a point and returns how much went on. Points that are full take no more, so nothing is created or lost.
+
+### The brush and the palm tool
+
+Strokes in apply mode push the hair and deposit from the engine's brush. `setBrush({ channel, rate })` chooses what the brush carries and `loadBrush(units)` loads it. A stroke deposits only what each point can hold and takes exactly that from the brush.
+
+`createPalm(engine, { channel })` in `js/practice/tools/palm.js` is the practice layer's palm tool. It selects the channel and loads the brush. The oil step uses it through `createOilPractice(engine, { capacity })` in `js/practice/oil.js`, which converts drops to units. One drop brings the lengths of fine hair to about 1.0. Medium and thick hair have more surface (capacity 1.7 and 2.2 in `TEXTURES`), so the same drop spreads thinner.
 
 In apply mode the light drifts across the lengths, so the gain in shine is easy to see.
+
+### Picking
+
+`pick(clientX, clientY, { radius })` returns the guide point under a screen position, or `{ kind: 'none' }`. It projects all guide points (112 by 24) with the matrix the strands are drawn with and, among points within the radius (28 CSS pixels by default), takes the one nearest the camera. That is the hair the client sees on top. The projection is the pure function `pickGuidePoint` in `js/engine/pick.js`, tested in Node. Tools in later phases use it to aim deposits.
+
+### How substances reach the GPU
+
+Oil, water and film ride in the spare fourth component of the position, tangent and normal textures, which are uploaded every frame anyway. Foam and protect sit in a separate material texture that is read and uploaded only while one of them is on the hair. The response sums are computed once per vertex, because substances vary only along a strand, never across its width. They reach the fragment shader as four values: an albedo multiplier, warmth, highlight strength and highlight sharpness. While no substance with a visual response is on the hair, the shader skips the block entirely.
+
+This layout was chosen by measurement. A first version with two material textures and a per-pixel loop over channels drew 10 to 15 percent slower. The final version draws within measurement noise of engine 1.0 (see `npm run bench`).
 
 ### Engine methods
 
@@ -129,17 +156,23 @@ In apply mode the light drifts across the lengths, so the gain in shine is easy 
 | --- | --- |
 | `setLook(params, { instant })` | Change look parameters |
 | `setView('portrait' or 'lengths')` | Whole head or a closer view of the lengths |
-| `setMode('light' or 'apply')` | Pointer moves the light, or strokes apply oil from the brush |
-| `addToBrush(units)`, `clearOil()`, `fillOil(units)` | Load the brush, reset, or fill the lengths directly (tests and stills) |
+| `setMode('light' or 'apply')` | Pointer moves the light, or strokes push the hair and deposit from the brush |
+| `setSubstance(channel, { physical, visual })` | Describe how a channel behaves and looks |
+| `fill(channel, units, where)`, `clear(channel)` | Set or empty a channel directly (stills, tests, hair states) |
+| `read(channel, region)`, `total(channel)` | Average over roots, lengths or all, and the total |
+| `deposit({ channel, at, amount, radius })` | Put substance around a point or a pick result. Returns units deposited |
+| `pick(clientX, clientY, { radius })` | The guide point under a screen position |
+| `setBrush({ channel, rate })`, `loadBrush(units)`, `brush` | What strokes deposit, and how much is left |
 | `lengthPoints` | Units needed for 1.0 on every point of the lengths |
 | `autoApply()` | Queue stylist-style strokes ("Do it for me") |
-| `coverage()` | Average oil on lengths and roots, and oil left on the brush |
-| `on('oil', callback)` | Notified as oil is applied |
+| `on('change', callback)` | Notified with `{ channel, source }` when a channel changes |
 | `setFrame(fraction)` | Frame the hair inside the top part of the canvas (see below) |
 | `advance(seconds)`, `render()`, `time` | Manual clock: run the simulation forward, draw one frame, simulated seconds |
 | `swish()`, `pause()`, `resume()`, `snap()`, `stats()`, `destroy()` | Motion, loop control, jump to targets, strand counts, cleanup |
 
-The oil practice adds `dispense(drops)`, `clear()`, `fill(drops)`, `coverage()` (which adds drops used and drops left in the palm) and `on(callback)`.
+The look parameter `channelScale` sets how visible each channel is, in `CHANNELS` order. The compare button sets oil's to 0 to show the hair without oil.
+
+The oil practice adds `dispense(drops)`, `clear()`, `fill(drops)`, `coverage()` (oil on lengths and roots, drops used and drops left in the palm) and `on(callback)`.
 
 Options: `tier`, `maxFrames`, `preserve` (keep the drawing buffer for screenshots), `reducedMotion` and `clock`.
 
@@ -183,11 +216,15 @@ Playwright runs on desktop Chromium, a Pixel 7 profile and an iPhone 14 profile 
 | `tests/smoke.spec.js` | The home page loads without console errors and passes axe |
 | `tests/flow.spec.js` | Client brief, the stylist editing the routine, the client receiving it, the oil step, demo shortcuts, browser back, and axe on each screen |
 | `tests/content.spec.js` | The starting template is valid for every one of the 216 profiles, every product is sourced from kerastase.com.au, and no copy claims hair growth |
-| `tests/renderer.spec.js` | The lab page renders visible hair |
+| `tests/renderer.spec.js` | The lab page renders visible hair. Pick and deposit work through the engine in a browser, and the palm puts on exactly what it held |
 | `tests/cache.spec.js` | Every stylesheet and module is requested by its content hash |
-| `tests/golden.spec.js` | Ten renderer scenes (patterns, shades, oil levels, a goal) match committed golden images |
+| `tests/golden.spec.js` | Twelve renderer scenes (patterns, shades, oil levels, a goal, wet and damp hair) match committed golden images |
 | `tests/unit/strands.test.mjs` | Physics in Node: identical results for identical input, segment lengths held, no point inside the head, roots pinned, motion settling without wind, oil conserved while it spreads, and step time under 2 ms |
+| `tests/unit/strands.test.mjs` (substances) | Deposits add exactly what was asked unless points are full, water evaporates at its set rate, wet hair hangs lower and lies flatter, empty channels cost nothing, a step with oil and water stays under 2 ms, unknown names are rejected |
+| `tests/unit/pick.test.mjs` | Picking finds the point under the pointer, prefers hair nearest the camera, and misses cleanly |
 | `tests/unit/looks.test.mjs` | `lookParams()` gives valid engine parameters for every shade, pattern and thickness |
+
+`npm run bench` times a physics step in Node and a frame in software WebGL for four scenes. It is not run in CI, because shared runners vary too much to gate on. Run it before and after any engine change, on the same machine, and put both sets of numbers in the pull request. Software WebGL runs shaders on the CPU, so its times track shader cost rather than a phone's GPU.
 
 `npm run test:unit` runs the Node tests and `npm run types` checks the JSDoc types in `js/engine`, `js/data` and `js/practice` with TypeScript (`jsconfig.json`). Neither changes what ships.
 
@@ -206,7 +243,7 @@ GitHub Actions (`.github/workflows/ci.yml`) runs on every pull request and every
 
 ## Planned changes
 
-Phase 0 of [plans/practice-steps.md](plans/practice-steps.md) is done: the engine sits behind a versioned API with types, import rules and tests. Next come generic substance channels in place of oil alone, then a visible scalp, so that more products can have practice steps.
+Phases 0 and 1 of [plans/practice-steps.md](plans/practice-steps.md) are done: a versioned engine with substance channels, water and the wet look, picking and the palm tool. Phase 2 adds a visible scalp, partings and the serum step.
 
 ## Known limits
 

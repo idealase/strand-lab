@@ -20,3 +20,35 @@ test('renderer draws hair', async ({ page }) => {
   expect(errors).toEqual([]);
   expect(coverage).toBeGreaterThan(0.35);
 });
+
+// Picking and depositing through the engine API, in a real browser.
+test('pick finds hair under the pointer and deposit puts substance there', async ({ page }) => {
+  await page.goto('/lab/renderer.html?clock=manual&t=1&tier=0&hideui');
+  await expect(page.locator('body[data-ready="true"]')).toHaveCount(1, { timeout: 60_000 });
+  const r = await page.evaluate(() => {
+    const box = document.getElementById('hair').getBoundingClientRect();
+    const hit = window.hair.pick(box.left + box.width * 0.5, box.top + box.height * 0.45);
+    const miss = window.hair.pick(box.left + 4, box.top + 4);
+    const done = window.hair.deposit({ channel: 'water', at: hit, amount: 5, radius: 0.5 });
+    return { kind: hit.kind, miss: miss.kind, done, total: window.hair.total('water') };
+  });
+  expect(r.kind).toBe('strand');
+  expect(r.miss).toBe('none');
+  expect(r.done).toBeCloseTo(5, 3);
+  expect(r.total).toBeCloseTo(5, 2);
+});
+
+test('the palm deposits only what it holds while strokes work it through', async ({ page }) => {
+  await page.goto('/lab/renderer.html?tier=0&frames=400&hideui&view=lengths&mode=apply');
+  await page.waitForFunction(() => !!window.hair);
+  const r = await page.evaluate(async () => {
+    window.oil.dispense(2);
+    const loaded = window.hair.brush.supply;
+    window.hair.autoApply();
+    await new Promise((res) => setTimeout(res, 4000));
+    return { loaded, left: window.hair.brush.supply, onHair: window.hair.total('oil') };
+  });
+  expect(r.left).toBeLessThan(r.loaded);
+  // Within 0.1 percent: float32 storage and spreading round a little, but nothing is lost.
+  expect(Math.abs((r.onHair + r.left) / r.loaded - 1)).toBeLessThan(0.001);
+});
