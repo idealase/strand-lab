@@ -1,0 +1,31 @@
+{
+  "name": "strand-lab",
+  "version": "1.0.0",
+  "description": "Strand Lab: an independent hair-ritual studio",
+  "scripts": {
+    "serve": "node scripts/serve.mjs",
+    "lint": "eslint .",
+    "validate": "html-validate .",
+    "budget": "node scripts/budget.mjs",
+    "test": "playwright test",
+    "check": "npm run lint && npm run validate && npm run budget && npm test"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/idealase/strand-lab.git"
+  },
+  "bugs": {
+    "url": "https://github.com/idealase/strand-lab/issues"
+  },
+  "homepage": "https://github.com/idealase/strand-lab#readme",
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.0",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0",
+    "html-validate": "^11.28.0"
+  },
+  "private": true,
+  "type": "module"
+}
