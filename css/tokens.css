@@ -8,15 +8,15 @@
 
 :root {
   /* colour / surface */
-  --color-ivory: #f6efe5;
-  --color-paper: #fbf8f3;
-  --color-card: #f3ebdf;
+  --color-ivory: #f4f3f1;
+  --color-paper: #ffffff;
+  --color-card: #f4f3f1;
   --color-ink: #1b1512;
   --color-ink-soft: #4a3e37;
   --color-muted: #66584f;
   --color-line: rgb(27 21 18 / 0.12);
   --color-line-strong: rgb(27 21 18 / 0.28);
-  /* colour / accent: warm gold taken from the oil, not from any packaging */
+  /* colour / accent */
   --color-gold: #b38b4d;
   --color-gold-deep: #7a5626;
   --color-gold-soft: #e7d4ad;
