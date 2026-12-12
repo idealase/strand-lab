@@ -15,11 +15,14 @@ js/content.js       products, goals, labels, stylist starting template
 js/data/looks.js    shade, pattern and thickness presets, and lookParams()
 js/data/substances.js  how water and oil behave and look on the hair
 js/practice/oil.js  the oil step: drops in the palm, converted to engine units
+js/practice/serum.js  the scalp serum step: one parting at a time, one dose per section
 js/practice/tools/palm.js  the palm tool: loads the engine's brush with a substance
+js/practice/tools/pipette.js  the pipette tool: places serum where a parting shows the scalp
 js/engine/
   index.js          public API of the hair engine, its version and JSDoc types
   hair-engine.js    WebGL2 setup, look tweening, camera, interaction, draw loop
   sim/strands.js    guide-strand physics and substance channels
+  sim/scalp.js      the scalp's substance map and ray casting onto the head
   pick.js           screen-space picking of guide points
   render/shaders.js vertex and fragment shaders for the strands
   math.js           vector and matrix helpers, seeded random numbers
@@ -41,6 +44,7 @@ All screens are `<section class="scene">` elements in `index.html`. `js/app.js` 
 | `stylist` | Stylist | Client summary, routine builder, stylist name and note, "Send to client" link |
 | `routine` | Client | The stylist's routine and note |
 | `finish` | Client | Practise applying the oil. Offered only when the routine includes the oil. |
+| `serum` | Client | Practise placing the Genesis scalp serum along partings, section by section. Offered only when the routine includes it. |
 
 State is a single object in `js/app.js`: hair answers (`shade`, `state`, `pattern`, `texture`, `concern`), habits (`time`, `heat`, `current`, `note`), the routine (`routine`, an ordered list of product ids) and the stylist's `stylistName` and `stylistNote`.
 
@@ -98,6 +102,24 @@ Strands are drawn in two layers: a darker, wider inner layer that fills gaps, th
 Strands differ in length, set by the look parameter `ragged` (0.22 for straight hair down to 0.08 for coily, in `PATTERNS`). The ends finish unevenly, as a real cut does, and fade over a short band. With all strands one length, the ends had to fade over a long band, which read as a grey haze at phone size.
 
 The fragment shader uses Kajiya-Kay hair shading with two shifted specular highlights (a white primary and a tinted secondary), per-lock tone variation, shadowing for strands deep in the volume or facing away from the light, a warm rim light and ACES tone mapping. The rim light is limited to where the hair turns away from the viewer, so it is a thin halo at the outline rather than a pale cap across the crown. Highlights vary by up to 15 percent per short segment so they break up like real hair. Wider variation produced isolated white flecks on dark hair.
+
+### The crown
+
+The top row of guides starts 8 degrees below the crown, which left a small hole at the very top of the head. It showed as a notch at the top of the head in the normal view and as an obvious hole from above. About 45 percent of the strands rooted between the top two rows now root nearer the crown and fan out into the hair, so the hair radiates from a single point. Each strand's root is passed to the shader as an attribute, computed once, because guide roots are pinned and never move.
+
+### Partings
+
+`setPartings([{ azimuth, width }])` opens up to four vertical partings. Azimuth is the angle around the head in radians, 0 at the back centre and positive to the client's right. Width is in world units (0.035 by default, about 3.5 percent of the head's width). `setPartings([])` closes them. They ease open and closed over about a second.
+
+Partings are drawn, not simulated. There are only 16 guides around the head, so splitting hair at the guides would leave a gap about a sixth of the head wide. Instead the vertex shader turns each point on the scalp around the head's vertical axis, away from the line, on the side its strand's root is on. Points within the half-width are pushed clear, and hair beside the line is compressed into the section as a comb would leave it. Lengths hanging below the nape are left to fall together. With no parting open the code is skipped, so the hair is unchanged.
+
+### The scalp
+
+The head is drawn under the hair only while a parting is open or serum is on the scalp, and only where a parting exposes it: everywhere else its pixels are discarded, so the hair looks exactly as it does without a head. The scalp colour is the look parameter `skin`, a neutral medium tone by default.
+
+`js/engine/sim/scalp.js` keeps a 128 by 64 map over the head (azimuth around, polar angle from the crown down) with two amounts of serum per cell, fresh and absorbed. `depositScalp({ at, amount, radius })` spreads an amount around a point and returns it. Fresh serum absorbs at the `absorb` rate and absorbed serum stops showing at the `fade` rate (both in `substances.js`). Fresh serum darkens the skin a little and catches a tight highlight from the key light and from a soft overhead source, so a wet line reads from any angle. Absorbed serum leaves a faint sheen.
+
+`pickScalp(clientX, clientY)` casts a ray from the camera onto the head ellipsoid and returns the hit, with `exposed: true` when an open parting shows the scalp there. The `scalp` view looks down at the back and top of the head.
 
 ### Touch
 
@@ -161,13 +183,16 @@ This layout was chosen by measurement. A first version with two material texture
 | Method | Purpose |
 | --- | --- |
 | `setLook(params, { instant })` | Change look parameters |
-| `setView('portrait' or 'lengths')` | Whole head or a closer view of the lengths |
-| `setMode('light' or 'apply')` | Pointer moves the light, or strokes push the hair and deposit from the brush |
+| `setView('portrait', 'lengths' or 'scalp')` | Whole head, a closer view of the lengths, or looking down at the back and top of the head |
+| `setMode('light', 'apply' or 'tool')` | Pointer moves the light, strokes push the hair and deposit from the brush, or a practice tool handles the pointer |
 | `setSubstance(channel, { physical, visual })` | Describe how a channel behaves and looks |
 | `fill(channel, units, where)`, `clear(channel)` | Set or empty a channel directly (stills, tests, hair states) |
 | `read(channel, region)`, `total(channel)` | Average over roots, lengths or all, and the total |
 | `deposit({ channel, at, amount, radius })` | Put substance around a point or a pick result. Returns units deposited |
 | `pick(clientX, clientY, { radius })` | The guide point under a screen position |
+| `setPartings(list)`, `partings` | Open up to four partings, or close them with `[]` |
+| `pickScalp(clientX, clientY)` | The scalp under a screen position, and whether a parting exposes it |
+| `depositScalp({ at, amount, radius })`, `clearScalp()`, `scalpTotal()`, `scalpPlaced` | Serum on the scalp |
 | `setBrush({ channel, rate })`, `loadBrush(units)`, `brush` | What strokes deposit, and how much is left |
 | `lengthPoints` | Units needed for 1.0 on every point of the lengths |
 | `autoApply()` | Queue stylist-style strokes ("Do it for me") |
@@ -179,6 +204,10 @@ This layout was chosen by measurement. A first version with two material texture
 The look parameter `channelScale` sets how visible each channel is, in `CHANNELS` order. The compare button sets oil's to 0 to show the hair without oil.
 
 The oil practice adds `dispense(drops)`, `clear()`, `fill(drops)`, `coverage()` (oil on lengths and roots, drops used and drops left in the palm) and `on(callback)`.
+
+### The scalp serum step
+
+`createSerumPractice(engine, canvas, { doses })` in `js/practice/serum.js` runs the step. The label (`genesisSerum` in `js/content.js`) says 4 doses, each one pipette filled to the mark, on dry or towel-dried scalp, section by section, not rinsed. The step opens one parting at a time over four sections across the back of the head. The client fills the pipette and drags along the parting. `createPipette` in `js/practice/tools/pipette.js` places the dose progressively along the drag, but only where `pickScalp` reports exposed scalp. A touch on hair places nothing and the step says why. When a dose is used up the parting closes and opens over the next section. "Do it for me" places every remaining dose along each section in turn. The engine is in `tool` mode throughout, so the pointer moves neither the light nor the hair.
 
 Options: `tier`, `maxFrames`, `preserve` (keep the drawing buffer for screenshots), `reducedMotion` and `clock`.
 
@@ -220,13 +249,14 @@ Playwright runs on desktop Chromium, a Pixel 7 profile and an iPhone 14 profile 
 | File | Covers |
 | --- | --- |
 | `tests/smoke.spec.js` | The home page loads without console errors and passes axe |
-| `tests/flow.spec.js` | Client brief, the stylist editing the routine, the client receiving it, the oil step, demo shortcuts, browser back, and axe on each screen |
+| `tests/flow.spec.js` | Client brief, the stylist editing the routine, the client receiving it, the oil step, the serum step (offered only when prescribed, "Do it for me" places all 4 doses), demo shortcuts, browser back, and axe on each screen |
 | `tests/content.spec.js` | The starting template is valid for every one of the 216 profiles, every product is sourced from kerastase.com.au, and no copy claims hair growth |
-| `tests/renderer.spec.js` | The lab page renders visible hair. Pick and deposit work through the engine in a browser, the palm puts on exactly what it held, and a fast swipe swings the hair while a slow drag does not |
+| `tests/renderer.spec.js` | The lab page renders visible hair. Pick and deposit work through the engine in a browser, the palm puts on exactly what it held, a fast swipe swings the hair while a slow drag does not, and an open parting exposes a narrow strip of scalp |
 | `tests/cache.spec.js` | Every stylesheet and module is requested by its content hash |
-| `tests/golden.spec.js` | Twelve renderer scenes (patterns, shades, oil levels, a goal, wet and damp hair) match committed golden images |
+| `tests/golden.spec.js` | Fourteen renderer scenes (patterns, shades, oil levels, a goal, wet and damp hair, a parting, serum on curly hair) match committed golden images |
 | `tests/unit/strands.test.mjs` | Physics in Node: identical results for identical input, segment lengths held, no point inside the head, roots pinned, motion settling without wind, oil conserved while it spreads, and step time under 2 ms |
 | `tests/unit/strands.test.mjs` (substances) | Deposits add exactly what was asked unless points are full, water evaporates at its set rate, wet hair hangs lower and lies flatter, empty channels cost nothing, a step with oil and water stays under 2 ms, unknown names are rejected |
+| `tests/unit/scalp.test.mjs` | Rays hit the head, scalp deposits add exactly their amount, nothing lands on the neck, serum absorbs at its rate and conserves until it fades |
 | `tests/unit/pick.test.mjs` | Picking finds the point under the pointer, prefers hair nearest the camera, and misses cleanly |
 | `tests/unit/looks.test.mjs` | `lookParams()` gives valid engine parameters for every shade, pattern and thickness |
 
@@ -249,11 +279,13 @@ GitHub Actions (`.github/workflows/ci.yml`) runs on every pull request and every
 
 ## Planned changes
 
-Phases 0 and 1 of [plans/practice-steps.md](plans/practice-steps.md) are done: a versioned engine with substance channels, water and the wet look, picking and the palm tool. Phase 2 adds a visible scalp, partings and the serum step.
+Phases 0 to 2 of [plans/practice-steps.md](plans/practice-steps.md) are done: a versioned engine with substance channels, water and the wet look, picking, the palm tool, partings, the scalp and the serum step. Phase 3 adds the wash steps: shower, lather and rinsing.
 
 ## Known limits
 
 - Rendering has been verified in software WebGL on CI and in headless Chrome. Real-device performance, especially iOS Safari, needs checking by hand.
 - State is not saved between visits. Closing the page loses unsent answers.
 - Notes travel in the link, as described above.
+- The scalp colour is one neutral default. The app does not ask about skin tone. Whether and how to let the client choose is an open question.
+- Partings are vertical lines only. Horizontal sections, as some stylists use, would need hair held up above the line.
 - The visual identity is a neutral placeholder until the designer sets it.

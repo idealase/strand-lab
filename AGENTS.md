@@ -4,7 +4,7 @@ This file is for any AI agent working in this repository (Claude, GitHub Copilot
 
 ## What this project is
 
-Strand Lab is a mobile web app that connects a salon client with her stylist before an appointment. The client describes her hair on real-time rendered hair and sends a summary. The stylist builds a routine from the salon's products and sends it back. The client then sees that routine, including a step where she practises applying hair oil.
+Strand Lab is a mobile web app that connects a salon client with her stylist before an appointment. The client describes her hair on real-time rendered hair and sends a summary. The stylist builds a routine from the salon's products and sends it back. The client then sees that routine, including steps where she practises applying hair oil or a scalp serum.
 
 The app must never recommend products to the client by itself. The stylist's recommendation is her expertise and part of what the client pays for. The routine logic in `js/content.js` only fills in a starting template for the stylist to edit.
 

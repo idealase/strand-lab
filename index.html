@@ -14,22 +14,25 @@
 <script type="importmap">
 {
   "imports": {
-    "./js/content.js": "./js/content.js?v=2349a553f2",
+    "./js/content.js": "./js/content.js?v=31b4c7b1da",
     "./js/data/looks.js": "./js/data/looks.js?v=1acae1b9aa",
-    "./js/data/substances.js": "./js/data/substances.js?v=c66eaf8082",
-    "./js/engine/hair-engine.js": "./js/engine/hair-engine.js?v=9604b5bdae",
-    "./js/engine/index.js": "./js/engine/index.js?v=8e7f5f166d",
+    "./js/data/substances.js": "./js/data/substances.js?v=5a29d3b664",
+    "./js/engine/hair-engine.js": "./js/engine/hair-engine.js?v=fbecbbd002",
+    "./js/engine/index.js": "./js/engine/index.js?v=bee9e4ee64",
     "./js/engine/math.js": "./js/engine/math.js?v=9610943a09",
     "./js/engine/pick.js": "./js/engine/pick.js?v=2983e9a966",
-    "./js/engine/render/shaders.js": "./js/engine/render/shaders.js?v=835a42461b",
+    "./js/engine/render/shaders.js": "./js/engine/render/shaders.js?v=5bd3523f32",
+    "./js/engine/sim/scalp.js": "./js/engine/sim/scalp.js?v=e29a61e356",
     "./js/engine/sim/strands.js": "./js/engine/sim/strands.js?v=37534c287a",
     "./js/practice/oil.js": "./js/practice/oil.js?v=f2c1673ad8",
-    "./js/practice/tools/palm.js": "./js/practice/tools/palm.js?v=f66401bbf8"
+    "./js/practice/serum.js": "./js/practice/serum.js?v=c4df4557af",
+    "./js/practice/tools/palm.js": "./js/practice/tools/palm.js?v=f66401bbf8",
+    "./js/practice/tools/pipette.js": "./js/practice/tools/pipette.js?v=654ccdf405"
   }
 }
 </script>
 <link rel="stylesheet" href="css/tokens.css?v=aadd158916">
-<link rel="stylesheet" href="css/app.css?v=9f6a9dcd49">
+<link rel="stylesheet" href="css/app.css?v=4500b6e4af">
 </head>
 <body>
 <div class="app" id="app" data-scene="accueil">
@@ -235,6 +238,7 @@
       <p class="fine">Directions are taken from kerastase.com.au. Where the site gives none, follow the product label or ask your stylist.</p>
       <div class="actions">
         <button class="btn btn-primary" type="button" data-go="finish" id="to-finish">Try the finishing oil</button>
+        <button class="btn btn-primary" type="button" data-go="serum" id="to-serum" hidden>Try the scalp serum</button>
         <button class="btn btn-text" type="button" id="again">Start my own</button>
       </div>
     </section>
@@ -290,9 +294,31 @@
       </div>
     </section>
 
+    <!-- Scalp serum -->
+    <section class="scene" data-scene="serum" aria-labelledby="t-serum" hidden>
+      <h2 id="t-serum" tabindex="-1">Try the scalp serum</h2>
+      <p class="advice" id="serum-advice" aria-live="polite">Fill the pipette to begin.</p>
+      <ol class="instructions" id="serum-steps">
+        <li data-step="0">Fill the pipette to the mark.</li>
+        <li data-step="1">Drag along the parting to place the dose on the scalp.</li>
+        <li data-step="2">The parting then moves to the next section. Place each dose the same way.</li>
+      </ol>
+      <div class="dispense">
+        <button class="btn btn-primary" type="button" id="fill">Fill the pipette</button>
+        <div class="drops-count">
+          <b id="doses">0</b><span id="doses-help">of <span id="doses-total">4</span> doses used</span>
+          <span class="tools"><button class="btn btn-text" type="button" id="serum-auto">Do it for me</button><button class="btn btn-text" type="button" id="serum-reset">Start over</button></span>
+        </div>
+      </div>
+      <p class="label-says" id="serum-label"></p>
+      <div class="actions">
+        <button class="btn btn-primary" type="button" data-go="routine">Back to my routine</button>
+      </div>
+    </section>
+
   </main>
 </div>
 <p class="sr-only" aria-live="polite" id="live"></p>
-<script type="module" src="js/app.js?v=431585383e"></script>
+<script type="module" src="js/app.js?v=56d204c7d4"></script>
 </body>
 </html>

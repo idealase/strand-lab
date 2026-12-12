@@ -114,10 +114,23 @@ Also tried and rejected: compressing highlight peaks to remove the flecks. It cu
 
 Not changed: a fine crosshatch texture in the mid-lengths, seen only in software rendering. It may come from SwiftShader's handling of alpha-to-coverage, so it needs checking on a real phone before any change.
 
+## 17. Partings drawn in the shader, one at a time, and no extra guides (12 December 2026)
+
+Context: Phase 2 of the plan called for 160 guides (up from 112) so partings would look clean. Brodie set the rule that nothing in Phase 2 may make the hair less beautiful.
+
+Decision: keep 112 guides and draw partings in the vertex shader, by turning strands around the head away from the line on the side their root is on. A parting can then be any width and position, costs no physics, and the hair is unchanged while none is open. More guides would have changed every head of hair and cost about 40 percent more physics.
+
+The serum step opens one parting at a time and moves it between doses. Four partings at once squeezed the hair into thin ridges, and one at a time is what "section by section" on the label looks like in practice.
+
+The head is drawn only where a parting exposes it, so no other pixel can change. The crown, which had a small hole above the top row of guides, is now filled by strands rooted nearer the top. This also removed a notch at the top of the head in the normal view.
+
+Drawing speed is within noise of the previous version. A first version that looked up guide roots per vertex was about 2 percent slower. Passing each strand's root as an attribute (roots never move) removed that.
+
 ## Open questions
 
 - The visual identity: typefaces, palette and the treatment of the hair stage. Owner: Emma.
 - Whether the stylist's routine builder fits into a busy day. To test with Jel at Kell & Co. Hair Professionals.
 - Saving state between visits, and whether notes should travel in links once real clients use the app.
 - Performance on real phones, especially iOS Safari.
+- Whether the client should be able to choose a scalp colour for steps that show the scalp, and how to ask without assuming anything from her hair.
 - Pricing for salons. Untested.

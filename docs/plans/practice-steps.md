@@ -301,13 +301,15 @@ Acceptance: the oil step's golden images match Phase 0 within tolerance. Wet hai
 
 Result: met. The dry and one-drop scenes stayed byte-identical. The two-drop scene changed slightly, far inside the golden tolerance. Material data reaches the GPU through spare texture components rather than the textures in section 3, a change made after measuring (decision 15). `engine.applyForce` is not needed yet: the palm uses the engine's brush and the existing stroke force.
 
-### Phase 2: scalp, partings and the serum step (about 4 to 5 days)
+### Phase 2: scalp, partings and the serum step (done 12 December 2026)
 
 - Head mesh and skin shader, 160 guides, partings, scalp map, scalp picking.
 - Pipette tool, serum droplets and absorption.
 - Genesis serum practice step with its sourced directions.
 
 Acceptance: partings look clean on all four patterns in golden images. The serum step's "Do it for me" path reaches the target. Real-device frame time stays within each tier's budget.
+
+Result: met, except the real-device check, which is still to do. Partings are drawn in the shader with the existing 112 guides rather than 160 (decision 17). The serum step opens one parting at a time. Golden scenes cover a parting on straight hair and serum on curly hair. The lab page shows partings on all four patterns.
 
 ### Phase 3: wash steps (about 4 days)
 

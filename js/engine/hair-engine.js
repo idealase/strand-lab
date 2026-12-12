@@ -4,7 +4,8 @@
 // (see HairLook in index.js) that tween smoothly, so changing curl lets the hair visibly curl.
 import { createSim, CHANNELS } from './sim/strands.js';
 import { pickGuidePoint } from './pick.js';
-import { VERT, FRAG } from './render/shaders.js';
+import { VERT, FRAG, HEAD_VERT, HEAD_FRAG } from './render/shaders.js';
+import { createScalp, MAX_POLAR, SCALP_DEFAULTS } from './sim/scalp.js';
 import { perspective, lookAt, mul, v3, rng, clamp, lerp } from './math.js';
 
 /** @typedef {{ target: number[], dist: number, yaw: number, pitch: number, fov: number, follow?: boolean }} View */
@@ -12,6 +13,8 @@ import { perspective, lookAt, mul, v3, rng, clamp, lerp } from './math.js';
 const VIEWS = {
   portrait: { target: [0, -0.95, 0], dist: 9.6, yaw: 0.32, pitch: 0.05, fov: 30 },
   lengths:  { target: [0, -2.1, 0], dist: 6.6, yaw: 0.22, pitch: 0.02, fov: 30, follow: true },
+  // Looking down at the back and top of the head, for partings and scalp steps.
+  scalp:    { target: [0, 0.15, 0], dist: 5.4, yaw: 0.0, pitch: 0.62, fov: 30 },
 };
 
 export function webgl2Supported() {
@@ -51,12 +54,37 @@ export function createHairEngine(canvas, opts = {}) {
   };
   const texPos = mkTex(), texTan = mkTex(), texNrm = mkTex(), texMatA = mkTex();
 
+  // --- the scalp: a substance map over the head, and the head mesh it is drawn on
+  const scalp = createScalp();
+  let scalpSheen = 0, scalpVersion = -1;
+  const headProg = link(gl, HEAD_VERT, HEAD_FRAG);
+  const UH = {};
+  for (let i = 0, n = gl.getProgramParameter(headProg, gl.ACTIVE_UNIFORMS); i < n; i++) { const nm = gl.getActiveUniform(headProg, i).name; UH[nm] = gl.getUniformLocation(headProg, nm); }
+  const headMesh = buildHead(gl);
+  const texScalp = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, texScalp);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG16F, scalp.su, scalp.sv, 0, gl.RG, gl.FLOAT, null);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  const scalpRG = new Float32Array(scalp.su * scalp.sv * 2);
+
   // --- substance responses (see the uR layout in render/shaders.js)
   const VISUAL_KEYS = ['clump', 'settle', 'tame', 'relax', 'darken', 'warm', 'gloss', 'sharpen', 'coat', 'excessClump', 'excessRelax', 'excessDarken', 'greasy', 'loosen'];
   // Coefficients by response: uR[n] = water, oil, film, foam, and uRP[n] = protect.
   const respR = new Float32Array(VISUAL_KEYS.length * 4), respP = new Float32Array(VISUAL_KEYS.length);
   /** Describe how a channel behaves (physical) and looks (visual). Unknown names throw. */
   function setSubstance(channel, { physical = {}, visual = {} } = {}) {
+    if (channel === 'serum') {
+      // The scalp channel: absorption and fading, and how strongly it catches the light.
+      for (const [key, value] of Object.entries(physical)) {
+        if (!(key in SCALP_DEFAULTS)) throw new Error(`Unknown physical parameter for serum: ${key}`);
+        scalp.params[key] = value;
+      }
+      for (const [key, value] of Object.entries(visual)) {
+        if (key !== 'sheen') throw new Error(`Unknown visual parameter for serum: ${key}`);
+        scalpSheen = value;
+      }
+      return;
+    }
     const c = CHANNELS.indexOf(channel);
     if (c < 0) throw new Error(`Unknown channel: ${channel}`);
     sim.setPhysical(channel, physical);
@@ -75,7 +103,8 @@ export function createHairEngine(canvas, opts = {}) {
   const P = {
     albedo: [0.062, 0.033, 0.021], tint: [0.9, 0.6, 0.42], root: 0.75, tip: 1.25,
     rsegs: 36, puff: 0.06, curlAmp: 0, curlFreq: 0.8, waveAmp: 0.075, waveFreq: 0.62, frizz: 0.42, fly: 0.55, length: 4.1, volume: 0.4,
-    width: 1, spread: 0.15, clump: 0.18, specExp: 90, specStr: 0.55, exposure: 1.0, bare: 1, frame: 1, ragged: 0,
+    width: 1, spread: 0.15, clump: 0.18, specExp: 90, specStr: 0.55, exposure: 1.0, bare: 1, frame: 1, ragged: 0, partOpen: 0,
+    skin: [0.4, 0.26, 0.19],
     channelScale: CHANNELS.map(() => 1),
   };
   const T = structuredClone(P);
@@ -83,6 +112,23 @@ export function createHairEngine(canvas, opts = {}) {
   const light = { x: -0.35, y: 0.15 }, lightT = { x: -0.35, y: 0.15 };
   let mode = 'light';
   const parallax = { x: 0, y: 0 };
+
+  // Partings: vertical lines on the scalp. Drawn only, no physics (see render/shaders.js).
+  let partings = [];
+  const partData = new Float32Array(8);
+  /**
+   * Open partings, or close them with an empty list. They ease open over about a second.
+   * @param {{ azimuth: number, width?: number }[]} list  azimuth in radians, 0 at the back centre, positive to the client's right
+   */
+  function setPartings(list, { instant = false } = {}) {
+    if (list.length > 4) throw new Error('At most four partings');
+    if (list.length) {
+      partings = list.map((p) => ({ azimuth: p.azimuth, width: p.width ?? 0.035 }));
+      partData.fill(0); partings.forEach((p, i) => { partData[i * 2] = p.azimuth; partData[i * 2 + 1] = p.width; });
+    }
+    T.partOpen = list.length ? 1 : 0;
+    if (instant) P.partOpen = T.partOpen;
+  }
 
   /** Set target look parameters. Keys in `instant` jump straight to the new value. */
   function setLook(params, { instant = [] } = {}) {
@@ -114,6 +160,7 @@ export function createHairEngine(canvas, opts = {}) {
     return [((e.clientX - r.left) / r.width) * 2 - 1, (yFull - (1 - f)) / f];
   }
   const onMove = (e) => {
+    if (mode === 'tool') return; // a practice tool handles the pointer itself
     const [x, y] = ndc(e);
     if (mode === 'light' || !dragging) { lightT.x = clamp(x, -1, 1); lightT.y = clamp(y, -1, 1); parallax.x = x; parallax.y = y; }
     if (dragging && lastPt) strokes.push({ x, y, dx: x - lastPt[0], dy: y - lastPt[1] });
@@ -216,6 +263,7 @@ export function createHairEngine(canvas, opts = {}) {
     sim.state.wind = reduced ? 0 : 1;
     if (swishT >= 0) { swishT += dt * 1.6; if (swishT > 1.4) swishT = -1; }
     if (auto.length) strokes.push(auto.shift());
+    if (scalp.active()) scalp.step(dt);
     acc += dt;
     let steps = 0;
     while (acc >= 1 / 60 - 1e-9 && steps < 3) { sim.step(1 / 60, applyStrokes); acc -= 1 / 60; steps++; }
@@ -271,6 +319,9 @@ export function createHairEngine(canvas, opts = {}) {
       gl.bindTexture(gl.TEXTURE_2D, texMatA); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, S, G, gl.RGBA, gl.FLOAT, sim.matA);
     }
 
+    gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
+    if (P.partOpen > 0.001 || scalp.active()) drawHead(L1);
+
     gl.useProgram(prog);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texPos); gl.uniform1i(U.uPos, 0);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, texTan); gl.uniform1i(U.uTan, 1);
@@ -278,6 +329,9 @@ export function createHairEngine(canvas, opts = {}) {
     gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, texMatA); gl.uniform1i(U.uMatA, 3);
     gl.uniform4fv(U['uR[0]'], respR); gl.uniform1fv(U['uRP[0]'], respP); gl.uniform1fv(U['uChScale[0]'], P.channelScale);
     gl.uniform1i(U.uMatOn, matOn ? 1 : 0);
+    const nPart = P.partOpen > 0.001 ? partings.length : 0;
+    gl.uniform1i(U.uNPart, nPart); gl.uniform1f(U.uPartOpen, P.partOpen);
+    if (nPart) gl.uniform2fv(U['uPart[0]'], partData);
     let anyMat = false;
     for (let c = 0; c < CHANNELS.length && !anyMat; c++) {
       if (!sim.active.has(CHANNELS[c]) || !P.channelScale[c]) continue;
@@ -313,6 +367,36 @@ export function createHairEngine(canvas, opts = {}) {
     gl.bindVertexArray(null);
   }
 
+  function drawHead(L1) {
+    if (scalp.version !== scalpVersion) {
+      for (let k = 0; k < scalp.fresh.length; k++) { scalpRG[k * 2] = scalp.fresh[k]; scalpRG[k * 2 + 1] = scalp.absorbed[k]; }
+      gl.bindTexture(gl.TEXTURE_2D, texScalp); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, scalp.su, scalp.sv, gl.RG, gl.FLOAT, scalpRG);
+      scalpVersion = scalp.version;
+    }
+    gl.useProgram(headProg);
+    gl.uniformMatrix4fv(UH.uViewProj, false, viewProj);
+    gl.uniform3fv(UH.uEye, eye); gl.uniform3fv(UH.uL1, L1); gl.uniform3fv(UH.uL1Col, [1.55, 1.38, 1.18]); gl.uniform3fv(UH.uAmb, [0.13, 0.115, 0.11]);
+    gl.uniform3fv(UH.uSkin, P.skin); gl.uniform1f(UH.uExposure, P.exposure); gl.uniform1f(UH.uSheen, scalpSheen); gl.uniform1f(UH.uMaxPolar, MAX_POLAR);
+    gl.uniform1i(UH.uNPart, partings.length); gl.uniform1f(UH.uPartOpen, P.partOpen);
+    if (partings.length) gl.uniform2fv(UH['uPart[0]'], partData);
+    gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, texScalp); gl.uniform1i(UH.uScalp, 5);
+    gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
+    gl.bindVertexArray(headMesh.vao);
+    gl.drawElements(gl.TRIANGLES, headMesh.count, gl.UNSIGNED_SHORT, 0);
+    gl.bindVertexArray(null);
+  }
+
+  /** Which open parting, if any, exposes the scalp at this azimuth and height. */
+  function exposedBy(hit) {
+    if (P.partOpen < 0.8 || hit.polar > 1.75) return -1;
+    const rxz = Math.max(Math.hypot(hit.point[0], hit.point[2]), 0.3);
+    for (let i = 0; i < partings.length; i++) {
+      let d = hit.az - partings[i].azimuth; d -= 2 * Math.PI * Math.floor((d + Math.PI) / (2 * Math.PI));
+      if (Math.abs(d) < partings[i].width / rxz) return i;
+    }
+    return -1;
+  }
+
   const onVis = () => { running = !document.hidden; last = performance.now(); };
   document.addEventListener('visibilitychange', onVis);
   if (!manual) raf = requestAnimationFrame(tick);
@@ -327,6 +411,28 @@ export function createHairEngine(canvas, opts = {}) {
     },
     setLight(x, y) { lightT.x = x; lightT.y = y; },
     channels: CHANNELS,
+    setPartings,
+    pickScalp(clientX, clientY) {
+      if (!basis) return { kind: 'none' };
+      const [x, y] = ndc({ clientX, clientY });
+      const { f, r, u, tanH, aspect } = basis;
+      const d = v3.norm(v3.add(f, v3.add(v3.scale(r, x * tanH * aspect), v3.scale(u, y * tanH))));
+      const hit = scalp.raycast(eye, d);
+      if (!hit || hit.polar > MAX_POLAR) return { kind: 'none' };
+      const parting = exposedBy(hit);
+      return { kind: 'scalp', exposed: parting >= 0, parting, point: hit.point, az: hit.az, polar: hit.polar };
+    },
+    depositScalp({ at, amount, radius = 0.06 }) {
+      const point = Array.isArray(at) ? at : at?.point;
+      if (!point) return 0;
+      const done = scalp.deposit(point, amount, radius);
+      if (done > 0) emit('serum', 'deposit');
+      return done;
+    },
+    clearScalp() { scalp.clear(); emit('serum', 'clear'); },
+    scalpTotal: () => scalp.total(),
+    get scalpPlaced() { return scalp.placed; },
+    get partings() { return partings.map((p) => ({ ...p })); },
     setSubstance,
     fill(channel, units, where = 'lengths') { sim.fill(channel, units, where); emit(channel, 'fill'); },
     clear(channel) { sim.clear(channel); if (!channel || channel === brush.channel) brush.supply = 0; emit(channel || 'all', 'clear'); },
@@ -378,8 +484,28 @@ export function createHairEngine(canvas, opts = {}) {
   };
 }
 
+function buildHead(gl) {
+  // A grid over azimuth (around) and polar angle (crown to neck), as triangles.
+  const NU = 64, NV = 36, verts = new Float32Array((NU + 1) * (NV + 1) * 2), idx = [];
+  for (let j = 0; j <= NV; j++) for (let i = 0; i <= NU; i++) {
+    const k = j * (NU + 1) + i;
+    verts[k * 2] = (i / NU) * 2 * Math.PI - Math.PI; verts[k * 2 + 1] = (j / NV) * MAX_POLAR;
+  }
+  for (let j = 0; j < NV; j++) for (let i = 0; i < NU; i++) {
+    const a = j * (NU + 1) + i, b = a + 1, c = a + NU + 1, d = c + 1;
+    idx.push(a, c, b, b, c, d);
+  }
+  const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+  const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, verts, gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(idx), gl.STATIC_DRAW);
+  gl.bindVertexArray(null);
+  return { vao, count: idx.length };
+}
+
 function buildStrands(gl, sim, n, seed, spreadScale) {
-  const R = rng(seed), { cols, rows } = sim;
+  const R = rng(seed), R2 = rng(seed + 101), { cols, rows } = sim;
+  const root = new Float32Array(n * 4); // blended root xyz (guide roots are pinned) and crown shift
   const guides = new Uint16Array(n * 4), weights = new Float32Array(n * 4), offs = new Float32Array(n * 2), rand = new Float32Array(n * 4);
   const clusters = Math.max(60, Math.round(n / 7));
   const cl = [];
@@ -388,7 +514,7 @@ function buildStrands(gl, sim, n, seed, spreadScale) {
     const c0 = Math.min(cols - 2, Math.floor(u)), r0 = Math.min(rows - 2, Math.floor(v)), fu = u - c0, fv = v - r0;
     cl.push({
       g: [r0 * cols + c0, r0 * cols + c0 + 1, (r0 + 1) * cols + c0, (r0 + 1) * cols + c0 + 1],
-      w: [(1 - fu) * (1 - fv), fu * (1 - fv), (1 - fu) * fv, fu * fv], phase: R(),
+      w: [(1 - fu) * (1 - fv), fu * (1 - fv), (1 - fu) * fv, fu * fv], phase: R(), top: v < 0.6,
     });
   }
   for (let i = 0; i < n; i++) {
@@ -397,6 +523,10 @@ function buildStrands(gl, sim, n, seed, spreadScale) {
     const a = R() * Math.PI * 2, rr = Math.sqrt(R()) * spreadScale;
     offs[i * 2] = Math.cos(a) * rr; offs[i * 2 + 1] = Math.sin(a) * rr;
     rand[i * 4] = R(); rand[i * 4 + 1] = c.phase; rand[i * 4 + 2] = R(); rand[i * 4 + 3] = R() < 0.045 ? 1 : 0;
+    // About 45 percent of strands from the top row root nearer the crown (own random stream,
+    // so every other strand keeps its attributes).
+    if (c.top && R2() < 0.45) root[i * 4 + 3] = 0.3 + 0.7 * R2();
+    for (let k = 0; k < 4; k++) for (let a = 0; a < 3; a++) root[i * 4 + a] += sim.pos[c.g[k] * sim.S * 3 + a] * c.w[k];
   }
   // Shuffle-free: strands are already in random order, so drawing fewer instances degrades evenly.
   const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
@@ -410,6 +540,7 @@ function buildStrands(gl, sim, n, seed, spreadScale) {
   buf(weights, 1, 4, gl.FLOAT, false);
   buf(offs, 2, 2, gl.FLOAT, false);
   buf(rand, 3, 4, gl.FLOAT, false);
+  buf(root, 4, 4, gl.FLOAT, false);
   gl.bindVertexArray(null);
   return { vao, n };
 }

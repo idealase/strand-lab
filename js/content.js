@@ -48,7 +48,7 @@ export const PRODUCTS = {
   genesisShampooThin:  { kind: 'cleanse', name: 'Genesis Fortifying Shampoo for Thin Hair', url: SOURCES.genesis, where: 'all', when: 'wet', src: SOURCES.genesisSerum },
   genesisShampooThick: { kind: 'cleanse', name: 'Genesis Fortifying Shampoo for Thick Hair', url: SOURCES.genesis, where: 'all', when: 'wet', src: SOURCES.genesisSerum },
   genesisCond:       { kind: 'condition', name: 'Genesis Reconstructing Anti Hair-fall Conditioner', url: SOURCES.genesis, where: 'lengths', when: 'wet', src: SOURCES.genesisSerum },
-  genesisSerum:      { kind: 'treatment', name: 'Genesis Anti Hair-Fall Fortifying Serum', url: SOURCES.genesisSerum, where: 'scalp', when: 'towel', freq: 'daily for 6 weeks', amount: '4 marked pipettes (90 ml bottle)', how: 'Once a day, morning or night, on dry or towel-dried scalp, section by section. Do not rinse.', src: SOURCES.genesisSerum },
+  genesisSerum:      { kind: 'treatment', name: 'Genesis Anti Hair-Fall Fortifying Serum', url: SOURCES.genesisSerum, where: 'scalp', when: 'towel', freq: 'daily for 6 weeks', amount: '4 doses, each one pipette filled to the mark (10 doses with the 30 ml bottle)', doses: 4, how: 'Once a day, in the morning or before bed, for 6 weeks, on dry or towel-dried scalp, section by section. Do not rinse.', src: SOURCES.genesisSerum },
 
   densifiqueShampoo: { kind: 'cleanse', name: 'Densifique Densité Bodifying Shampoo', url: SOURCES.densifique, where: 'all', when: 'wet', src: SOURCES.densifique },
   densifiqueCond:    { kind: 'condition', name: 'Densifique Bodifying Conditioner', url: SOURCES.densifique, where: 'lengths', when: 'wet', src: SOURCES.densifique },

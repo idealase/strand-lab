@@ -2,6 +2,7 @@ import { createHairEngine, webgl2Supported } from './engine/index.js';
 import { lookParams, TEXTURES } from './data/looks.js';
 import { applySubstances } from './data/substances.js';
 import { createOilPractice } from './practice/oil.js';
+import { createSerumPractice } from './practice/serum.js';
 import {
   composeRitual, PRODUCTS, CONCERNS, KINDS, DROPS, WHERE_LABELS, WHEN_LABELS,
   SHADE_LABELS, PATTERN_LABELS, TEXTURE_LABELS, STATE_LABELS,
@@ -11,11 +12,12 @@ import {
 //   client:  accueil → shade → pattern → texture → concern → habits → sent (brief to send)
 //   stylist: opens the brief link, builds the routine, sends a routine link back
 //   client:  opens the routine link → routine (the stylist's routine) → finish (try the oil)
+//            or serum (practise the scalp serum), offered only when the stylist prescribed them
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const app = $('#app'), panel = $('#panel'), live = $('#live');
-const ORDER = ['accueil', 'shade', 'pattern', 'texture', 'concern', 'habits', 'sent', 'stylist', 'routine', 'finish'];
+const ORDER = ['accueil', 'shade', 'pattern', 'texture', 'concern', 'habits', 'sent', 'stylist', 'routine', 'finish', 'serum'];
 const PROGRESS = { shade: 0, pattern: 1, texture: 2, concern: 3, habits: 4 };
 const TIME_LABELS = { 5: 'Under 5 minutes', 15: '5 to 15 minutes', 30: 'Over 15 minutes' };
 const HEAT_LABELS = { rarely: 'Rarely', weekly: 'Weekly', daily: 'Daily' };
@@ -46,9 +48,11 @@ try {
   hair = {
     setFrame: noop, setLook: noop, setView: noop, setMode: noop, swish: noop, autoApply: noop, on: () => noop,
     setSubstance: noop, setBrush: noop, loadBrush: noop, fill: noop, clear: noop, read: () => 0, lengthPoints: 1, brush: { channel: 'oil', supply: 0 },
+    setPartings: noop, partings: [], pickScalp: () => ({ kind: 'none' }), depositScalp: () => 0, clearScalp: noop, scalpTotal: () => 0, scalpPlaced: 0,
   };
 }
 const oil = createOilPractice(hair, { capacity: () => TEXTURES[state.texture].capacity });
+const serum = createSerumPractice(hair, canvas || document.createElement('canvas'), { doses: PRODUCTS.genesisSerum.doses });
 
 // The app describes hair (shade, pattern, goal, treated, day three, oil step, comparing).
 // lookParams() turns that into the engine's numeric look.
@@ -110,6 +114,7 @@ $('#stylist-note').addEventListener('input', (e) => { state.stylistNote = e.targ
 function go(next, { push = true } = {}) {
   if (!ORDER.includes(next) || next === scene) return;
   const prev = scene; scene = next;
+  if (prev === 'serum') serum.stop();
   for (const s of $$('.scene')) {
     const on = s.dataset.scene === next;
     s.hidden = !on;
@@ -123,7 +128,7 @@ function go(next, { push = true } = {}) {
     if (i === p) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
     li.dataset.state = p !== undefined && i < p ? 'done' : '';
   });
-  setHint(next === 'accueil' || next === 'shade' ? (lightLearned ? '' : 'Move your finger over the hair to move the light') : next === 'finish' ? 'Drag down through the lengths' : '');
+  setHint(next === 'accueil' || next === 'shade' ? (lightLearned ? '' : 'Move your finger over the hair to move the light') : next === 'finish' ? 'Drag down through the lengths' : next === 'serum' ? 'Drag along the parting' : '');
   enter[next]?.(prev);
   $(`.scene[data-scene="${next}"] h1, .scene[data-scene="${next}"] h2`)?.focus({ preventScroll: true });
   if (push) history.pushState({ scene: next }, '', `${location.search}#${next}`);
@@ -148,6 +153,14 @@ const enter = {
     // The oil step starts from the untreated hair so the oil's effect is the visible change.
     setMode('apply'); hair.setView('lengths'); updateLook({ treated: false, age: state.day });
     resetOil();
+  },
+  serum() {
+    // Dry hair, untreated, seen from above with one parting open.
+    updateLook({ treated: false, age: 0 });
+    const p = PRODUCTS.genesisSerum;
+    $('#serum-label').innerHTML = `The label says: ${esc(p.amount)}. ${esc(p.how)} <a href="${p.url}" target="_blank" rel="noopener">kerastase.com.au</a>`;
+    $('#doses-total').textContent = String(p.doses);
+    serum.start();
   },
 };
 
@@ -269,6 +282,7 @@ function renderRitual() {
     dots.append(document.createElement('span'));
   });
   $('#to-finish').hidden = !state.routine.includes('elixir');
+  $('#to-serum').hidden = !state.routine.includes('genesisSerum');
   const io = new IntersectionObserver((entries) => {
     for (const en of entries) if (en.isIntersecting && en.intersectionRatio > 0.6) {
       const i = [...list.children].indexOf(en.target);
@@ -352,6 +366,29 @@ function advise(c) {
   else if (c.lengths > 0.6) { msg = state.day ? 'By day three the hair is still smooth, with less shine.' : 'This is about the right amount for your hair. Hold the compare button to see the difference.'; set(3); if (!swished) { swished = true; hair.swish(); } }
   else if (c.lengths > 0.2) { msg = c.supply > 0.05 ? 'Some shine so far. Keep working it towards the ends.' : 'Some shine so far. Add another drop for more.'; set(1); }
   else { msg = 'Now drag down through the lengths of the hair.'; set(1); }
+  if (adv.textContent !== msg) { adv.textContent = msg; adv.dataset.tone = tone; }
+}
+
+// ---------- serum: one parting at a time, one dose per section ----------
+$('#fill').addEventListener('click', () => { if (!serum.fill()) adviseSerum(serum.coverage(), true); else navigator.vibrate?.(10); });
+$('#serum-auto').addEventListener('click', () => serum.autoApply());
+$('#serum-reset').addEventListener('click', () => serum.start());
+serum.on((c) => adviseSerum(c));
+function adviseSerum(c, refused = false) {
+  $('#doses').textContent = String(c.filled);
+  $('#fill').disabled = c.filled >= c.doses || c.loaded > 0 || c.busy;
+  const steps = $$('#serum-steps li');
+  const set = (i) => steps.forEach((li, j) => { li.dataset.done = String(j < i); li.dataset.now = String(j === i); });
+  let msg, tone = '';
+  if (c.done) { msg = `All ${c.doses} doses are on the scalp, section by section. The label says not to rinse.`; set(3); }
+  else if (refused) { msg = `The label says ${c.doses} doses. Place the one in the pipette first.`; }
+  else if (c.last === 'hair') { msg = 'That was on the hair. The serum goes on the scalp, so place it in the parting.'; tone = 'warn'; set(1); }
+  else if (c.last === 'off') { msg = 'Touch the parting on the head to place the serum.'; set(1); }
+  else if (c.last === 'empty') { msg = 'Fill the pipette first.'; set(0); }
+  else if (c.loaded > 0) { msg = c.loaded > 0.95 ? 'Now drag along the parting to place the dose.' : 'Keep going along the parting until the pipette is empty.'; set(1); }
+  else if (c.filled > 0) { msg = `Dose ${c.filled} is on. The parting is moving to the next section. Fill the pipette again.`; set(2); }
+  else { msg = 'Fill the pipette to begin.'; set(0); }
+  const adv = $('#serum-advice');
   if (adv.textContent !== msg) { adv.textContent = msg; adv.dataset.tone = tone; }
 }
 

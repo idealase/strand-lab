@@ -100,3 +100,28 @@ test('browser back returns to the previous step', async ({ page }) => {
   await page.goBack();
   await expect(page.getByRole('heading', { name: /what colour is your hair/i })).toBeVisible();
 });
+
+test('the serum step is offered when prescribed, and "Do it for me" places every dose', async ({ page }) => {
+  test.setTimeout(120_000);
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  const base = '/?tier=0&frames=8&v=routine&shade=brunette&c=natural&fall=straight&feel=fine&wish=fall&time=15&heat=weekly';
+  await page.goto(`${base}&r=genesisShampooThin,genesisSerum`);
+  await expect(page.getByRole('button', { name: /try the scalp serum/i })).toBeVisible();
+  await expect(page.getByRole('button', { name: /try the finishing oil/i })).toBeHidden();
+  await page.getByRole('button', { name: /try the scalp serum/i }).click();
+  await expect(page.getByRole('heading', { name: /try the scalp serum/i })).toBeVisible();
+  await expect(page.locator('#serum-label')).toContainText('4 doses');
+  await expect(page.locator('#serum-label')).toContainText('section by section');
+  expect(await axeClean(page)).toEqual([]);
+  await page.getByRole('button', { name: /fill the pipette/i }).click();
+  await expect(page.locator('#doses')).toHaveText('1');
+  await expect(page.getByRole('button', { name: /fill the pipette/i })).toBeDisabled();
+  await page.getByRole('button', { name: /do it for me/i }).click();
+  await expect(page.locator('#serum-advice')).toContainText('All 4 doses are on the scalp', { timeout: 60_000 });
+  await expect(page.locator('#doses')).toHaveText('4');
+  expect(await page.evaluate(() => window.strandLab.hair.scalpPlaced)).toBeCloseTo(4, 3);
+  await page.getByRole('button', { name: /back to my routine/i }).click();
+  await expect(page.getByRole('heading', { name: /your routine from your stylist/i })).toBeVisible();
+  expect(errors).toEqual([]);
+});

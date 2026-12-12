@@ -18,6 +18,8 @@ const SCENES = {
   'concern-frizz-curly': 'shade=brunette&pattern=curly&concern=frizz',
   'wet-wavy-brunette': 'shade=brunette&pattern=wavy&water=1.8',
   'damp-curly-noir': 'shade=noir&pattern=curly&water=1',
+  'parted-straight-brunette': 'shade=brunette&pattern=straight&view=scalp&parts=1',
+  'serum-curly-noir': 'shade=noir&pattern=curly&view=scalp&parts=1&serum=1',
 };
 
 test.use({ viewport: { width: 480, height: 600 } });
